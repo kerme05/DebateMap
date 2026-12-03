@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>观点棱镜 · DebateMap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&family=Noto+Serif+SC:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-obsidian: #070708;
+      --ink-primary: rgba(242, 240, 235, 0.9);
+      --ink-muted: rgba(235, 233, 228, 0.36);
+      --serif-font: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --display-font: "Playfair Display", "Noto Serif SC", Georgia, serif;
+      --mono-font: "JetBrains Mono", Consolas, "Courier New", monospace;
+      --charge: 0;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--ink-primary);
+      font-family: var(--serif-font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+    }
+
+    #optical-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Static SVG film grain overlay — GPU-cached with zero per-frame filter cost */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+    }
+
+    /* Swiss museum exhibition mark */
+    .exhibition-mark {
+      position: fixed;
+      top: 34px;
+      left: 48px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mark-title {
+      font-family: var(--serif-font);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 0.24em;
+      color: rgba(242, 240, 235, 0.84);
+      line-height: 1.2;
+    }
+
+    .mark-subtitle {
+      font-family: var(--display-font);
+      font-style: italic;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: rgba(242, 240, 235, 0.38);
+      line-height: 1.2;
+    }
+
+    /* Restrained optical telemetry */
+    .telemetry {
+      position: fixed;
+      bottom: 28px;
+      z-index: 10;
+      pointer-events: none;
+      font-family: var(--mono-font);
+      font-size: 10.5px;
+      font-weight: 300;
+      letter-spacing: 0.09em;
+      color: rgba(235, 233, 228, 0.36);
+      white-space: nowrap;
+    }
+
+    .telemetry--left {
+      left: 48px;
+    }
+
+    .telemetry--right {
+      right: 48px;
+    }
+
+    /* Minimalist hairline input anchored to the incident white beam origin */
+    .beam-origin {
+      position: fixed;
+      left: clamp(36px, 4vw, 76px);
+      width: clamp(210px, 17.5vw, 285px);
+      top: 54vh;
+      transform: translateY(-100%);
+      z-index: 15;
+    }
+
+    .question-input {
+      display: block;
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      box-shadow: none;
+      appearance: none;
+      font-family: var(--serif-font);
+      font-size: 15px;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+      color: rgba(246, 244, 239, 0.93);
+      caret-color: rgba(255, 255, 255, 0.9);
+      padding: 6px 16px 10px 0;
+      user-select: text;
+    }
+
+    .question-input::placeholder {
+      color: rgba(235, 233, 228, 0.35);
+      font-weight: 300;
+    }
+
+    .hairline-rule {
+      position: relative;
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, calc(0.22 + var(--charge) * 0.22)) 0%,
+        rgba(255, 255, 255, calc(0.18 + var(--charge) * 0.18)) 75%,
+        rgba(255, 255, 255, 0.03) 100%
+      );
+      transition: opacity 160ms ease;
+    }
+
+    .trigger-hint {
+      display: inline-block;
+      margin-top: 9px;
+      font-family: var(--mono-font);
+      font-size: 10px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      color: rgba(235, 233, 228, 0.36);
+      cursor: pointer;
+      transition: color 180ms ease;
+    }
+
+    .trigger-hint:hover {
+      color: rgba(246, 244, 239, 0.78);
+    }
+
+    .preset-topics {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--serif-font);
+      font-size: 11.5px;
+      font-weight: 300;
+      color: rgba(235, 233, 228, 0.22);
+    }
+
+    .preset-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      font-family: var(--serif-font);
+      font-size: 11.5px;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      color: rgba(235, 233, 228, 0.34);
+      cursor: pointer;
+      transition: color 180ms ease;
+    }
+
+    .preset-btn:hover {
+      color: rgba(246, 244, 239, 0.78);
+    }
+
+    /* De-cardified sequential sub-viewpoint annotations */
+    .viewpoints-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 14;
+    }
+
+    .viewpoint-item {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: max-content;
+      max-width: 280px;
+      white-space: normal;
+      word-break: break-word;
+      pointer-events: none;
+      opacity: 0;
+      cursor: pointer;
+      transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+
+    .viewpoint-item.is-visible {
+      pointer-events: auto;
+      opacity: 1;
+    }
+
+    .viewpoint-item.is-dimmed {
+      opacity: 0.24;
+    }
+
+    .viewpoint-item.is-active {
+      opacity: 1;
+    }
+
+    .viewpoint-item.is-extinguishing {
+      transition: opacity 220ms ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .viewpoint-inner {
+      transform: translate3d(-10px, -50%, 0);
+      transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .viewpoint-item.is-visible .viewpoint-inner {
+      transform: translate3d(0, -50%, 0);
+    }
+
+    .viewpoint-item.is-active .viewpoint-inner {
+      transform: translate3d(5px, -50%, 0);
+    }
+
+    .viewpoint-tag {
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      line-height: 1.3;
+      color: var(--vp-color, rgba(255, 255, 255, 0.8));
+      transition: filter 200ms ease;
+    }
+
+    .viewpoint-conclusion {
+      margin-top: 5px;
+      font-family: var(--serif-font);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.38;
+      color: #ffffff;
+    }
+
+    .viewpoint-premise {
+      margin-top: 4px;
+      font-family: var(--serif-font);
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.55);
+      transition: color 200ms ease;
+    }
+
+    .viewpoint-item.is-active .viewpoint-premise {
+      color: rgba(255, 255, 255, 0.78);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="optical-canvas"></canvas>
+
+  <header class="exhibition-mark" aria-hidden="true">
+    <div class="mark-title">观点棱镜</div>
+    <div class="mark-subtitle">DebateMap</div>
+  </header>
+
+  <div class="beam-origin" id="beam-origin">
+    <input
+      id="question-input"
+      class="question-input"
+      type="text"
+      value="去香港读一年硕士值不值得？"
+      placeholder="输入一个充满争议的知乎问题，按回车折射..."
+      autocomplete="off"
+      spellcheck="false"
+      aria-label="输入争议问题"
+    />
+    <div class="hairline-rule" id="hairline-rule"></div>
+    <div class="trigger-hint" id="trigger-hint" role="button" tabindex="0">
+      ↵ PRESS ENTER TO REFRACT · 按回车触发折射
+    </div>
+    <div class="preset-topics" id="preset-topics">
+      <button type="button" class="preset-btn" data-q="去香港读一年硕士值不值得？">香港一年硕</button>
+      <span>·</span>
+      <button type="button" class="preset-btn" data-q="AI 会取代初级程序员吗？">AI 与初级程序员</button>
+      <span>·</span>
+      <button type="button" class="preset-btn" data-q="35 岁离开大厂还有哪些出路？">大厂 35 岁出路</button>
+    </div>
+  </div>
+
+  <div class="viewpoints-layer" id="viewpoints-layer">
+    <div class="viewpoint-item" data-index="0" style="--vp-color: #0099ff">
+      <div class="viewpoint-inner">
+        <div class="viewpoint-tag">01 · 理性算账派</div>
+        <div class="viewpoint-conclusion">短期回本周期超4年，性价比偏低</div>
+        <div class="viewpoint-premise">成立前提：仅看短期起薪，且回内地普通私企</div>
+      </div>
+    </div>
+    <div class="viewpoint-item" data-index="1" style="--vp-color: #00e676">
+      <div class="viewpoint-inner">
+        <div class="viewpoint-tag">02 · 湾区跳板派</div>
+        <div class="viewpoint-conclusion">留港身份与外资跳板具备显著长期溢价</div>
+        <div class="viewpoint-premise">成立前提：目标是留港拿身份或进外资/大厂</div>
+      </div>
+    </div>
+    <div class="viewpoint-item" data-index="2" style="--vp-color: #ffab00">
+      <div class="viewpoint-inner">
+        <div class="viewpoint-tag">03 · 体验与视野派</div>
+        <div class="viewpoint-conclusion">一年制时间成本极低，快速完成学历跃迁</div>
+        <div class="viewpoint-premise">成立前提：家庭预算充足，看重一年制时间成本</div>
+      </div>
+    </div>
+    <div class="viewpoint-item" data-index="3" style="--vp-color: #ff1744">
+      <div class="viewpoint-inner">
+        <div class="viewpoint-tag">04 · 行业劝退派</div>
+        <div class="viewpoint-conclusion">学历贬值叠加秋招内卷，裸辞读硕风险高</div>
+        <div class="viewpoint-premise">成立前提：无实习经历且只想回内地普通私企</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="telemetry telemetry--left" id="telemetry-left" aria-hidden="true">
+    PITCH +13.2° · YAW -24.1° · STATE IDLE · STANDBY
+  </div>
+  <div class="telemetry telemetry--right" aria-hidden="true">
+    3D OPTICAL PRISM · 4-BAND DISPERSION · OPTICAL BENCH 02
+  </div>
+
+  <svg class="film-grain" aria-hidden="true">
+    <filter id="grain">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.82"
+        numOctaves="3"
+        stitchTiles="stitch"
+      />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#grain)" />
+  </svg>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("optical-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const hairlineRuleEl = document.getElementById("hairline-rule");
+      const questionInputEl = document.getElementById("question-input");
+      const triggerHintEl = document.getElementById("trigger-hint");
+      const telemetryLeftEl = document.getElementById("telemetry-left");
+      const viewpointEls = Array.from(document.querySelectorAll(".viewpoint-item"));
+
+      const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+      const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3.6);
+
+      const SQRT3 = Math.sqrt(3);
+
+      // Gem-grade high-saturation prism spectrum: #0099FF, #00E676, #FFAB00, #FF1744
+      const BEAMS = [
+        {
+          r: 0,
+          g: 153,
+          b: 255,
+          rgb: "0, 153, 255",
+          coreRgb: "190, 236, 255",
+          targetYRatio: 0.185,
+          uRight: 0.33,
+          zNorm: 0.08,
+          pOut: { x: 0, y: 0 },
+          pEnd: { x: 0, y: 0 },
+          labelPos: { x: 0, y: 0 },
+          progress: 0,
+          labelProgress: 0,
+          focusWeight: 1,
+        },
+        {
+          r: 0,
+          g: 230,
+          b: 118,
+          rgb: "0, 230, 118",
+          coreRgb: "195, 255, 226",
+          targetYRatio: 0.395,
+          uRight: 0.44,
+          zNorm: 0.03,
+          pOut: { x: 0, y: 0 },
+          pEnd: { x: 0, y: 0 },
+          labelPos: { x: 0, y: 0 },
+          progress: 0,
+          labelProgress: 0,
+          focusWeight: 1,
+        },
+        {
+          r: 255,
+          g: 171,
+          b: 0,
+          rgb: "255, 171, 0",
+          coreRgb: "255, 240, 185",
+          targetYRatio: 0.605,
+          uRight: 0.55,
+          zNorm: -0.03,
+          pOut: { x: 0, y: 0 },
+          pEnd: { x: 0, y: 0 },
+          labelPos: { x: 0, y: 0 },
+          progress: 0,
+          labelProgress: 0,
+          focusWeight: 1,
+        },
+        {
+          r: 255,
+          g: 23,
+          b: 68,
+          rgb: "255, 23, 68",
+          coreRgb: "255, 200, 212",
+          targetYRatio: 0.815,
+          uRight: 0.66,
+          zNorm: -0.08,
+          pOut: { x: 0, y: 0 },
+          pEnd: { x: 0, y: 0 },
+          labelPos: { x: 0, y: 0 },
+          progress: 0,
+          labelProgress: 0,
+          focusWeight: 1,
+        },
+      ];
+
+      function sampleSpectrumRGB(t) {
+        const stops = [
+          { t: 0.0, r: 0, g: 153, b: 255 },
+          { t: 0.333, r: 0, g: 230, b: 118 },
+          { t: 0.667, r: 255, g: 171, b: 0 },
+          { t: 1.0, r: 255, g: 23, b: 68 },
+        ];
+        const tc = clamp(t, 0, 1);
+        for (let i = 0; i < stops.length - 1; i++) {
+          const a = stops[i];
+          const b = stops[i + 1];
+          if (tc <= b.t || i === stops.length - 2) {
+            const u = clamp((tc - a.t) / (b.t - a.t), 0, 1);
+            return {
+              r: Math.round(lerp(a.r, b.r, u)),
+              g: Math.round(lerp(a.g, b.g, u)),
+              b: Math.round(lerp(a.b, b.b, u)),
+            };
+          }
+        }
+        return { r: 255, g: 23, b: 68 };
+      }
+
+      const HK_VIEWPOINTS = [
+        {
+          tag: "01 · 理性算账派",
+          conclusion: "短期回本周期超4年，性价比偏低",
+          premise: "成立前提：仅看短期起薪，且回内地普通私企",
+        },
+        {
+          tag: "02 · 湾区跳板派",
+          conclusion: "留港身份与外资跳板具备显著长期溢价",
+          premise: "成立前提：目标是留港拿身份或进外资/大厂",
+        },
+        {
+          tag: "03 · 体验与视野派",
+          conclusion: "一年制时间成本极低，快速完成学历跃迁",
+          premise: "成立前提：家庭预算充足，看重一年制时间成本",
+        },
+        {
+          tag: "04 · 行业劝退派",
+          conclusion: "学历贬值叠加秋招内卷，裸辞读硕风险高",
+          premise: "成立前提：无实习经历且只想回内地普通私企",
+        },
+      ];
+
+      const AI_VIEWPOINTS = [
+        {
+          tag: "01 · 效率替代派",
+          conclusion: "CRUD 与样板代码将被快速自动化压缩",
+          premise: "成立前提：岗位仅停留在需求翻译与常规接口拼装",
+        },
+        {
+          tag: "02 · 协作放大派",
+          conclusion: "AI 是资深者的杠杆，而非初级工程师的起点",
+          premise: "成立前提：能主动承担调试、边界审查与上下文拆解",
+        },
+        {
+          tag: "03 · 工程护城河派",
+          conclusion: "复杂业务状态与线上排障仍强依赖人脑建模",
+          premise: "成立前提：深入系统架构、业务理解与跨团队权衡",
+        },
+        {
+          tag: "04 · 校招收缩派",
+          conclusion: "入门门槛陡升，纯培训转码窗口已基本关闭",
+          premise: "成立前提：缺乏工程项目沉淀且只刷八股文求职",
+        },
+      ];
+
+      const CAREER_VIEWPOINTS = [
+        {
+          tag: "01 · 理性算账派",
+          conclusion: "离开高薪现金流后，二次试错容错率急剧收窄",
+          premise: "成立前提：背负大额房贷且缺乏副业与被动现金流",
+        },
+        {
+          tag: "02 · 降维复用派",
+          conclusion: "将大厂方法论与供应链资源向垂直行业迁移",
+          premise: "成立前提：拥有可复用的 B 端资源、技术壁垒或管理半径",
+        },
+        {
+          tag: "03 · 轻资产独立派",
+          conclusion: "用个人 IP、咨询或微型 SaaS 换取时间主权",
+          premise: "成立前提：具备独立交付闭环，能接受前两年收入波动",
+        },
+        {
+          tag: "04 · 盲目创业劝退派",
+          conclusion: "把大厂平台红利误当个人能力，重资产创业多成炮灰",
+          premise: "成立前提：未经过市场冷启动验证便动用家庭核心储蓄",
+        },
+      ];
+
+      const GENERAL_VIEWPOINTS = [
+        {
+          tag: "01 · 理性算账派",
+          conclusion: "短期可量化回报有限，需谨慎评估沉没成本",
+          premise: "成立前提：以确定性收益与短期回本为核心标尺",
+        },
+        {
+          tag: "02 · 长期跃迁派",
+          conclusion: "稀缺平台与圈层杠杆将在中长期释放复利",
+          premise: "成立前提：能主动把握窗口期并完成能力迁移",
+        },
+        {
+          tag: "03 · 体验与视野派",
+          conclusion: "试错时间成本低，能换取关键人生视野与缓冲",
+          premise: "成立前提：个人与家庭容错空间充足，不急于变现",
+        },
+        {
+          tag: "04 · 风险劝退派",
+          conclusion: "供需失衡与同质化竞争下，盲目入场试错代价大",
+          premise: "成立前提：缺乏明确落地路径且外部环境处于下行周期",
+        },
+      ];
+
+      function updateViewpointTexts(question) {
+        const q = (question || "").trim();
+        let set = GENERAL_VIEWPOINTS;
+        if (
+          q === "" ||
+          q.includes("香港") ||
+          q.includes("硕士") ||
+          q.includes("读研") ||
+          q.includes("留学")
+        ) {
+          set = HK_VIEWPOINTS;
+        } else if (q.includes("AI") || q.includes("程序员") || q.includes("代码")) {
+          set = AI_VIEWPOINTS;
+        } else if (q.includes("35") || q.includes("大厂") || q.includes("出路")) {
+          set = CAREER_VIEWPOINTS;
+        }
+        for (let i = 0; i < 4; i++) {
+          const el = viewpointEls[i];
+          el.querySelector(".viewpoint-tag").textContent = set[i].tag;
+          el.querySelector(".viewpoint-conclusion").textContent = set[i].conclusion;
+          el.querySelector(".viewpoint-premise").textContent = set[i].premise;
+        }
+      }
+
+      // Raw Zhihu discussion fragments emitted solely as the optical shockwave surge
+      const WAVE_FRAGMENTS = [
+        "谢邀",
+        "利益相关",
+        "焦虑",
+        "值不值",
+        "劝退",
+        "内卷",
+        "看个人",
+        "真香",
+        "割韭菜",
+        "水硕",
+        "学历贬值",
+        "破防",
+        "幸存者偏差",
+        "智商税",
+        "回本周期",
+        "留港身份",
+        "看家庭条件",
+        "身边统计学",
+        "一眼假",
+        "赢麻了",
+        "躺平",
+        "围城",
+        "后悔",
+        "性价比",
+        "信息差",
+        "出路",
+        "贩卖焦虑",
+        "人在香港",
+      ];
+
+      const WAVE_TOTAL = 84;
+      const TYNDALL_COUNT = 6;
+
+      // Offscreen buffer for rib-free single-polygon internal prism dispersion
+      const prismBufCanvas = document.createElement("canvas");
+      const prismBufCtx = prismBufCanvas.getContext("2d");
+
+      const state = {
+        W: window.innerWidth,
+        H: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        S0: { x: 260, y: 400 },
+        mouseX: window.innerWidth * 0.5,
+        mouseY: window.innerHeight * 0.5,
+        yaw: -0.42,
+        pitch: 0.23,
+        roll: -0.045,
+        recoilYaw: 0,
+        recoilVel: 0,
+        hoveredBeam: -1,
+        hoveredByDom: -1,
+        hoveredByCanvas: -1,
+        isFocused: false,
+        keystrokeImpulse: 0,
+        typingCharge: 0,
+        phase: "IDLE", // "IDLE" | "EXTINGUISH" | "INCIDENT" | "INTERIOR" | "REFRACT" | "SETTLED"
+        seqTime: 0,
+        extinguishTime: 0,
+        extinguishStartFade: 1,
+        globalLightFade: 0,
+        incidentProgress: 0,
+        interiorProgress: 0,
+        hitTriggered: false,
+        pendingQuestion: null,
+        waveSpawnedCount: 0,
+        particles: [],
+        tyndallMotes: [],
+        lastTelemetryTime: 0,
+        lastTime: performance.now(),
+      };
+
+      function initTyndallMotes() {
+        state.tyndallMotes = [];
+        for (let i = 0; i < TYNDALL_COUNT; i++) {
+          state.tyndallMotes.push({
+            u: (i + Math.random() * 0.7) / TYNDALL_COUNT,
+            vNorm: (Math.random() - 0.5) * 2,
+            speedU: 0.025 + Math.random() * 0.04,
+            phase: Math.random() * Math.PI * 2,
+            freq: 0.6 + Math.random() * 0.8,
+            radius: 0.45 + Math.random() * 0.3,
+          });
+        }
+      }
+
+      const PRISM_FACES = [
+        { indices: [0, 1, 2], kind: "front" },
+        { indices: [3, 4, 5], kind: "back" },
+        { indices: [0, 1, 4, 3], kind: "left" },
+        { indices: [0, 2, 5, 3], kind: "right" },
+        { indices: [1, 2, 5, 4], kind: "bottom" },
+      ];
+      // [vertA, vertB, faceIndexA, faceIndexB]
+      const PRISM_EDGES = [
+        [0, 1, 0, 2],
+        [1, 2, 0, 4],
+        [2, 0, 0, 3],
+        [3, 4, 1, 2],
+        [4, 5, 1, 4],
+        [5, 3, 1, 3],
+        [0, 3, 2, 3],
+        [1, 4, 2, 4],
+        [2, 5, 3, 4],
+      ];
+
+      function syncOriginDOM() {
+        const rect = hairlineRuleEl.getBoundingClientRect();
+        state.S0.x = rect.right;
+        state.S0.y = rect.top + rect.height * 0.5;
+      }
+
+      function resize() {
+        state.W = window.innerWidth;
+        state.H = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(state.W * state.dpr);
+        canvas.height = Math.round(state.H * state.dpr);
+        canvas.style.width = `${state.W}px`;
+        canvas.style.height = `${state.H}px`;
+
+        prismBufCanvas.width = Math.max(1, state.W);
+        prismBufCanvas.height = Math.max(1, state.H);
+
+        syncOriginDOM();
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      initTyndallMotes();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncOriginDOM);
+      }
+
+      function projectPoint(lx, ly, lz, rot, cx, cy, focal) {
+        const x1 = lx * rot.cy + lz * rot.sy;
+        const y1 = ly;
+        const z1 = -lx * rot.sy + lz * rot.cy;
+
+        const x2 = x1;
+        const y2 = y1 * rot.cx - z1 * rot.sx;
+        const z2 = y1 * rot.sx + z1 * rot.cx;
+
+        const rx = x2 * rot.cz - y2 * rot.sz;
+        const ry = x2 * rot.sz + y2 * rot.cz;
+        const rz = z2;
+
+        const scale = focal / (focal - rz);
+        return {
+          rx,
+          ry,
+          rz,
+          sx: cx + rx * scale,
+          sy: cy + ry * scale,
+          scale,
+        };
+      }
+
+      function computeConvexHull(pts) {
+        const sorted = pts
+          .map((p) => ({ x: p.sx, y: p.sy }))
+          .sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
+        const cross = (o, a, b) =>
+          (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+        const lower = [];
+        for (let i = 0; i < sorted.length; i++) {
+          while (
+            lower.length >= 2 &&
+            cross(lower[lower.length - 2], lower[lower.length - 1], sorted[i]) <= 0
+          ) {
+            lower.pop();
+          }
+          lower.push(sorted[i]);
+        }
+        const upper = [];
+        for (let i = sorted.length - 1; i >= 0; i--) {
+          while (
+            upper.length >= 2 &&
+            cross(upper[upper.length - 2], upper[upper.length - 1], sorted[i]) <= 0
+          ) {
+            upper.pop();
+          }
+          upper.push(sorted[i]);
+        }
+        lower.pop();
+        upper.pop();
+        return lower.concat(upper);
+      }
+
+      function traceHullPath(hull) {
+        if (hull.length < 3) return;
+        ctx.beginPath();
+        ctx.moveTo(hull[0].x, hull[0].y);
+        for (let i = 1; i < hull.length; i++) {
+          ctx.lineTo(hull[i].x, hull[i].y);
+        }
+        ctx.closePath();
+      }
+
+      function buildPrism3D(nowSec) {
+        const W = state.W;
+        const H = state.H;
+        const Hp = H * 0.42;
+        const S = (2 / SQRT3) * Hp;
+        const D = S * 0.46;
+        const focal = Math.max(W, H) * 1.18;
+
+        const bobY = Math.sin(nowSec * 0.95) * 6;
+        // Golden-ratio left shift (~39% viewport width) so right annotations never clip
+        const cx = W * 0.39;
+        const cy = H * 0.50 + bobY;
+
+        const rot = {
+          cy: Math.cos(state.yaw),
+          sy: Math.sin(state.yaw),
+          cx: Math.cos(state.pitch),
+          sx: Math.sin(state.pitch),
+          cz: Math.cos(state.roll),
+          sz: Math.sin(state.roll),
+        };
+
+        const halfS = S * 0.5;
+        const halfD = D * 0.5;
+        const topY = -0.54 * Hp;
+        const botY = 0.46 * Hp;
+
+        const localVerts = [
+          [0, topY, halfD],
+          [-halfS, botY, halfD],
+          [halfS, botY, halfD],
+          [0, topY, -halfD],
+          [-halfS, botY, -halfD],
+          [halfS, botY, -halfD],
+        ];
+
+        const verts = new Array(6);
+        for (let i = 0; i < 6; i++) {
+          const [lx, ly, lz] = localVerts[i];
+          verts[i] = projectPoint(lx, ly, lz, rot, cx, cy, focal);
+        }
+
+        const rawFaces = PRISM_FACES.map((f) => {
+          const pts = f.indices.map((idx) => verts[idx]);
+          let avgX = 0;
+          let avgY = 0;
+          let avgZ = 0;
+          for (let i = 0; i < pts.length; i++) {
+            avgX += pts[i].rx;
+            avgY += pts[i].ry;
+            avgZ += pts[i].rz;
+          }
+          avgX /= pts.length;
+          avgY /= pts.length;
+          avgZ /= pts.length;
+
+          const ux = pts[1].rx - pts[0].rx;
+          const uy = pts[1].ry - pts[0].ry;
+          const uz = pts[1].rz - pts[0].rz;
+          const vx = pts[2].rx - pts[0].rx;
+          const vy = pts[2].ry - pts[0].ry;
+          const vz = pts[2].rz - pts[0].rz;
+
+          let nx = uy * vz - uz * vy;
+          let ny = uz * vx - ux * vz;
+          let nz = ux * vy - uy * vx;
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+          nx /= nLen;
+          ny /= nLen;
+          nz /= nLen;
+
+          if (nx * avgX + ny * avgY + nz * avgZ < 0) {
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+          }
+
+          return {
+            kind: f.kind,
+            pts,
+            avgZ,
+            normal: { x: nx, y: ny, z: nz },
+          };
+        });
+
+        const sortedFaces = [...rawFaces].sort((a, b) => a.avgZ - b.avgZ);
+        const hull = computeConvexHull(verts);
+
+        // Project 3D entry point on left crystal face
+        const uIn = 0.50;
+        const pIn = projectPoint(
+          lerp(0, -halfS, uIn),
+          lerp(topY, botY, uIn),
+          D * 0.04,
+          rot,
+          cx,
+          cy,
+          focal
+        );
+
+        // Guarantee >= 52px safe right margin for max-width: 280px annotations
+        const endX = Math.max(cx + S * 0.42, Math.min(W * 0.675, W - 346));
+
+        // Strictly lock the 4 exit points on right crystal face for both internal mist and external beams
+        const pOuts = new Array(4);
+        for (let i = 0; i < 4; i++) {
+          const b = BEAMS[i];
+          const p = projectPoint(
+            lerp(0, halfS, b.uRight),
+            lerp(topY, botY, b.uRight),
+            D * b.zNorm,
+            rot,
+            cx,
+            cy,
+            focal
+          );
+          pOuts[i] = p;
+          b.pOut.x = p.sx;
+          b.pOut.y = p.sy;
+          b.pEnd.x = endX;
+          b.pEnd.y = clamp(H * b.targetYRatio + (state.pitch - 0.23) * 26, 86, H - 86);
+          b.labelPos.x = endX + 14;
+          b.labelPos.y = b.pEnd.y;
+        }
+
+        return {
+          cx,
+          cy,
+          Hp,
+          S,
+          D,
+          verts,
+          rawFaces,
+          sortedFaces,
+          hull,
+          pIn,
+          pOuts,
+        };
+      }
+
+      function traceFacePath(pts) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i].sx, pts[i].sy);
+        }
+        ctx.closePath();
+      }
+
+      function drawSoftBloom(x, y, radius, rgbStr, alpha) {
+        if (alpha <= 0.005 || radius <= 1) return;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        g.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, alpha * 0.72)})`);
+        g.addColorStop(0.28, `rgba(${rgbStr}, ${Math.min(1, alpha * 0.48)})`);
+        g.addColorStop(0.65, `rgba(${rgbStr}, ${Math.min(1, alpha * 0.14)})`);
+        g.addColorStop(1, `rgba(${rgbStr}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Multi-shell longitudinal-fade volumetric beam renderer (dissolves cleanly to alpha=0)
+      function drawVolumetricBeam(
+        x0,
+        y0,
+        x1,
+        y1,
+        entryFrac,
+        rgb,
+        coreRgb,
+        intensity,
+        wStart,
+        wEnd,
+        dissolveEnd,
+        flareAmount
+      ) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+
+        const angle = Math.atan2(dy, dx);
+        const ef = entryFrac > 0 ? clamp(entryFrac, 0.03, 0.25) : 0;
+
+        ctx.save();
+        ctx.translate(x0, y0);
+        ctx.rotate(angle);
+        ctx.globalCompositeOperation = "lighter";
+
+        const shells = [
+          { mul: 3.2, peak: 0.028 },
+          { mul: 2.1, peak: 0.058 },
+          { mul: 1.35, peak: 0.11 },
+          { mul: 0.82, peak: 0.20 },
+          { mul: 0.42, peak: 0.34 },
+          { mul: 0.16, peak: 0.88, isCore: true },
+        ];
+
+        for (let s = 0; s < shells.length; s++) {
+          const sh = shells[s];
+          const s0 = Math.max(0.45, wStart * sh.mul);
+          const s1 = Math.max(0.45, wEnd * sh.mul);
+          const peak = Math.min(1, sh.peak * intensity);
+          if (peak < 0.002) continue;
+
+          const grad = ctx.createLinearGradient(0, 0, len, 0);
+          if (ef > 0) {
+            grad.addColorStop(0, `rgba(${rgb}, 0)`);
+            grad.addColorStop(
+              ef,
+              sh.isCore
+                ? `rgba(${coreRgb}, ${Math.min(1, peak)})`
+                : `rgba(${rgb}, ${peak})`
+            );
+            const midStop = lerp(ef, 1, 0.54);
+            grad.addColorStop(midStop, `rgba(${rgb}, ${peak * 0.44})`);
+            grad.addColorStop(
+              1,
+              dissolveEnd ? `rgba(${rgb}, 0)` : `rgba(${rgb}, ${peak * 0.65})`
+            );
+          } else {
+            grad.addColorStop(
+              0,
+              sh.isCore
+                ? `rgba(255, 255, 255, ${Math.min(1, peak * 0.88)})`
+                : `rgba(${rgb}, ${peak * 0.72})`
+            );
+            grad.addColorStop(
+              0.16,
+              sh.isCore
+                ? `rgba(${coreRgb}, ${Math.min(1, peak)})`
+                : `rgba(${rgb}, ${peak})`
+            );
+            grad.addColorStop(0.62, `rgba(${rgb}, ${peak * 0.88})`);
+            grad.addColorStop(
+              1,
+              dissolveEnd
+                ? `rgba(${rgb}, 0)`
+                : sh.isCore
+                  ? `rgba(255, 255, 255, ${Math.min(1, peak)})`
+                  : `rgba(${rgb}, ${peak * 0.96})`
+            );
+          }
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, -s0);
+          ctx.lineTo(len, -s1);
+          ctx.lineTo(len, s1);
+          ctx.lineTo(0, s0);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        if (flareAmount > 0.02) {
+          ctx.save();
+          ctx.translate(len, 0);
+          ctx.scale(3.4, 0.36);
+          const needleGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 11);
+          needleGrad.addColorStop(0, `rgba(255, 255, 255, ${0.9 * flareAmount})`);
+          needleGrad.addColorStop(0.35, `rgba(${coreRgb}, ${0.5 * flareAmount})`);
+          needleGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = needleGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function renderPrismBackAndInterior(
+        prism,
+        strobeFlash,
+        impactFlash,
+        interiorProgress,
+        globalLightFade
+      ) {
+        const { verts, rawFaces, sortedFaces, hull, pIn, pOuts } = prism;
+        const flashBoost = Math.max(strobeFlash, impactFlash * 0.95) * globalLightFade;
+
+        // 1. Solid optical glass body density base (pure dark crystal in IDLE)
+        ctx.save();
+        traceHullPath(hull);
+        ctx.fillStyle = "rgba(14, 18, 26, 0.38)";
+        ctx.fill();
+        ctx.restore();
+
+        // Subtle back-facing crystal depth shading
+        for (let i = 0; i < sortedFaces.length; i++) {
+          const f = sortedFaces[i];
+          if (f.normal.z >= 0) continue;
+
+          traceFacePath(f.pts);
+          const p0 = f.pts[0];
+          const p2 = f.pts[Math.min(2, f.pts.length - 1)];
+          const grad = ctx.createLinearGradient(p0.sx, p0.sy, p2.sx, p2.sy);
+          grad.addColorStop(0, `rgba(165, 190, 228, ${0.015 + flashBoost * 0.035})`);
+          grad.addColorStop(1, `rgba(105, 128, 168, ${0.032 + flashBoost * 0.045})`);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        // Hidden rear edges: ultra-faint (0.08..0.14) to separate foreground from background
+        ctx.save();
+        const rearAlpha = clamp(0.095 + flashBoost * 0.045, 0.08, 0.14);
+        ctx.strokeStyle = `rgba(200, 218, 245, ${rearAlpha})`;
+        ctx.lineWidth = 0.75;
+        for (let i = 0; i < PRISM_EDGES.length; i++) {
+          const [ia, ib, fa, fb] = PRISM_EDGES[i];
+          if (rawFaces[fa].normal.z < 0 && rawFaces[fb].normal.z < 0) {
+            ctx.beginPath();
+            ctx.moveTo(verts[ia].sx, verts[ia].sy);
+            ctx.lineTo(verts[ib].sx, verts[ib].sy);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // Pure dark crystal in IDLE & INCIDENT: strictly zero internal light before contact
+        if (interiorProgress <= 0.001 || globalLightFade <= 0.002) {
+          return;
+        }
+
+        // 2. Single-polygon rib-free blurred dispersion rendered onto offscreen prismBufCanvas
+        const midOutX = (pOuts[1].sx + pOuts[2].sx) * 0.5;
+        const midOutY = (pOuts[1].sy + pOuts[2].sy) * 0.5;
+        const fdx = midOutX - pIn.sx;
+        const fdy = midOutY - pIn.sy;
+        const fLen = Math.hypot(fdx, fdy) || 1;
+        const dirX = fdx / fLen;
+        const dirY = fdy / fLen;
+        const perpX = -dirY;
+        const perpY = dirX;
+
+        const maxOutX = Math.max(pOuts[0].sx, pOuts[1].sx, pOuts[2].sx, pOuts[3].sx);
+        const exitExtend = 18;
+        const topEx = pOuts[0].sx + dirX * exitExtend - perpX * 14;
+        const topEy = pOuts[0].sy + dirY * exitExtend - perpY * 14;
+        const botEx = pOuts[3].sx + dirX * exitExtend + perpX * 14;
+        const botEy = pOuts[3].sy + dirY * exitExtend + perpY * 14;
+
+        prismBufCtx.clearRect(0, 0, state.W, state.H);
+
+        // Single continuous solid fan polygon (zero loops, zero ribs)
+        prismBufCtx.save();
+        prismBufCtx.globalCompositeOperation = "source-over";
+        prismBufCtx.filter = "blur(16px)";
+
+        const specGrad = prismBufCtx.createLinearGradient(
+          pOuts[0].sx,
+          pOuts[0].sy - 8,
+          pOuts[3].sx,
+          pOuts[3].sy + 8
+        );
+        const a0 = clamp(0.75 * BEAMS[0].focusWeight, 0.22, 1);
+        const a1 = clamp(0.75 * BEAMS[1].focusWeight, 0.22, 1);
+        const a2 = clamp(0.75 * BEAMS[2].focusWeight, 0.22, 1);
+        const a3 = clamp(0.75 * BEAMS[3].focusWeight, 0.22, 1);
+        specGrad.addColorStop(0, `rgba(${BEAMS[0].rgb}, ${a0})`);
+        specGrad.addColorStop(0.33, `rgba(${BEAMS[1].rgb}, ${a1})`);
+        specGrad.addColorStop(0.67, `rgba(${BEAMS[2].rgb}, ${a2})`);
+        specGrad.addColorStop(1, `rgba(${BEAMS[3].rgb}, ${a3})`);
+
+        prismBufCtx.fillStyle = specGrad;
+        prismBufCtx.beginPath();
+        prismBufCtx.moveTo(pIn.sx - perpX * 6, pIn.sy - perpY * 6);
+        prismBufCtx.lineTo(topEx, topEy);
+        prismBufCtx.lineTo(botEx, botEy);
+        prismBufCtx.lineTo(pIn.sx + perpX * 6, pIn.sy + perpY * 6);
+        prismBufCtx.closePath();
+        prismBufCtx.fill();
+
+        // Smooth horizontal white entry core melting into the 4-color fan
+        prismBufCtx.globalCompositeOperation = "source-atop";
+        const whiteBlend = prismBufCtx.createLinearGradient(pIn.sx, pIn.sy, midOutX, midOutY);
+        whiteBlend.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+        whiteBlend.addColorStop(0.28, "rgba(244, 249, 255, 0.68)");
+        whiteBlend.addColorStop(0.64, "rgba(255, 255, 255, 0.10)");
+        whiteBlend.addColorStop(1, "rgba(255, 255, 255, 0)");
+        prismBufCtx.fillStyle = whiteBlend;
+        prismBufCtx.fillRect(0, 0, state.W, state.H);
+
+        // Feathered horizontal sweep mask controlling Stage 2 left-to-right penetration
+        prismBufCtx.filter = "none";
+        prismBufCtx.globalCompositeOperation = "destination-in";
+        const lead = clamp(interiorProgress * 1.24, 0, 1);
+        const solid = clamp(lead - 0.30, 0, 1);
+        const maskGrad = prismBufCtx.createLinearGradient(
+          pIn.sx - 18,
+          pIn.sy,
+          maxOutX + 22,
+          midOutY
+        );
+        maskGrad.addColorStop(0, "rgba(0, 0, 0, 1)");
+        if (solid > 0.01) {
+          maskGrad.addColorStop(solid, "rgba(0, 0, 0, 0.95)");
+        }
+        maskGrad.addColorStop(lead, "rgba(0, 0, 0, 0)");
+        if (lead < 1) {
+          maskGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        }
+        prismBufCtx.fillStyle = maskGrad;
+        prismBufCtx.fillRect(0, 0, state.W, state.H);
+        prismBufCtx.restore();
+
+        // Composite clipped diffuse reflection + smooth dispersion buffer onto main canvas
+        ctx.save();
+        traceHullPath(hull);
+        ctx.clip();
+
+        const diffuseAlpha =
+          (0.052 + 0.024 * interiorProgress) *
+          (1 + flashBoost * 0.35) *
+          interiorProgress *
+          globalLightFade;
+        const diffGrad = ctx.createLinearGradient(
+          pOuts[0].sx,
+          pOuts[0].sy,
+          pOuts[3].sx,
+          pOuts[3].sy
+        );
+        diffGrad.addColorStop(0, `rgba(${BEAMS[0].rgb}, ${diffuseAlpha})`);
+        diffGrad.addColorStop(0.35, `rgba(${BEAMS[1].rgb}, ${diffuseAlpha})`);
+        diffGrad.addColorStop(0.68, `rgba(${BEAMS[2].rgb}, ${diffuseAlpha})`);
+        diffGrad.addColorStop(1, `rgba(${BEAMS[3].rgb}, ${diffuseAlpha})`);
+        ctx.fillStyle = diffGrad;
+        traceHullPath(hull);
+        ctx.fill();
+
+        if (state.W > 0 && state.H > 0) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = clamp(0.78 * globalLightFade * (1 + flashBoost * 0.25), 0, 1);
+          ctx.drawImage(prismBufCanvas, 0, 0);
+        }
+
+        ctx.restore();
+      }
+
+      function renderPrismFrontAndEdges(
+        prism,
+        strobeFlash,
+        impactFlash,
+        normX,
+        normY
+      ) {
+        const { verts, rawFaces, sortedFaces } = prism;
+        const flashBoost = Math.max(strobeFlash, impactFlash);
+
+        const l1 = { x: -0.52, y: -0.66, z: 0.54 };
+        const l2 = { x: 0.66, y: -0.28, z: 0.69 };
+
+        // 1. Polished front crystal facets (0.01..0.09 Fresnel specular gradients reacting to mouse)
+        for (let i = 0; i < sortedFaces.length; i++) {
+          const f = sortedFaces[i];
+          if (f.normal.z < 0) continue;
+
+          const n = f.normal;
+          const ndl1 = Math.max(0, n.x * l1.x + n.y * l1.y + n.z * l1.z);
+          const ndl2 = Math.max(0, n.x * l2.x + n.y * l2.y + n.z * l2.z);
+          const fresnel = Math.pow(1 - clamp(n.z, 0, 1), 2.2);
+
+          let fcx = 0;
+          let fcy = 0;
+          for (let j = 0; j < f.pts.length; j++) {
+            fcx += f.pts[j].sx;
+            fcy += f.pts[j].sy;
+          }
+          fcx /= f.pts.length;
+          fcy /= f.pts.length;
+
+          let maxR = 40;
+          for (let j = 0; j < f.pts.length; j++) {
+            maxR = Math.max(maxR, Math.hypot(f.pts[j].sx - fcx, f.pts[j].sy - fcy));
+          }
+
+          const facetAngle =
+            Math.atan2(n.y - 0.32, n.x - 0.24) + normX * 0.72 + normY * 0.52;
+          const gx = Math.cos(facetAngle) * maxR;
+          const gy = Math.sin(facetAngle) * maxR;
+
+          const peakSpec = clamp(
+            0.052 + ndl1 * 0.024 + ndl2 * 0.016 + fresnel * 0.022 + flashBoost * 0.14,
+            0.03,
+            0.26
+          );
+          const midSpec = peakSpec * 0.42;
+
+          const grad = ctx.createLinearGradient(fcx - gx, fcy - gy, fcx + gx, fcy + gy);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${0.01 + flashBoost * 0.03})`);
+          grad.addColorStop(0.36, `rgba(235, 244, 255, ${midSpec})`);
+          grad.addColorStop(0.68, `rgba(255, 255, 255, ${peakSpec})`);
+          grad.addColorStop(1, `rgba(220, 236, 255, ${0.018 + flashBoost * 0.04})`);
+
+          traceFacePath(f.pts);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        // 2. Depth-separated crystal ridges (skip rear hidden edges; subtle CA only on outer silhouettes)
+        ctx.save();
+        for (let i = 0; i < PRISM_EDGES.length; i++) {
+          const [ia, ib, fa, fb] = PRISM_EDGES[i];
+          const isFrontA = rawFaces[fa].normal.z >= 0;
+          const isFrontB = rawFaces[fb].normal.z >= 0;
+          if (!isFrontA && !isFrontB) continue;
+
+          const a = verts[ia];
+          const b = verts[ib];
+          const isPrimaryRidge = isFrontA && isFrontB;
+
+          if (!isPrimaryRidge) {
+            // Outer silhouette subtle edge dispersion
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            const ex = b.sx - a.sx;
+            const ey = b.sy - a.sy;
+            const eLen = Math.hypot(ex, ey) || 1;
+            const nx = -ey / eLen;
+            const ny = ex / eLen;
+            const caShift = 1.0 + flashBoost * 1.1;
+            const caAlpha = 0.11 + flashBoost * 0.18;
+
+            ctx.lineWidth = 0.9;
+            ctx.strokeStyle = `rgba(255, 76, 64, ${caAlpha})`;
+            ctx.beginPath();
+            ctx.moveTo(a.sx - nx * caShift, a.sy - ny * caShift);
+            ctx.lineTo(b.sx - nx * caShift, b.sy - ny * caShift);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(68, 214, 255, ${caAlpha})`;
+            ctx.beginPath();
+            ctx.moveTo(a.sx + nx * caShift, a.sy + ny * caShift);
+            ctx.lineTo(b.sx + nx * caShift, b.sy + ny * caShift);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const hotspot = clamp(0.5 + normX * 0.45 - normY * 0.35, 0.15, 0.85);
+          const ridgeBase = isPrimaryRidge ? 0.24 : 0.18;
+          const ridgePeak = Math.min(1, (isPrimaryRidge ? 0.56 : 0.36) + flashBoost * 0.42);
+
+          const rGrad = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+          rGrad.addColorStop(0, `rgba(235, 244, 255, ${ridgeBase})`);
+          rGrad.addColorStop(hotspot, `rgba(255, 255, 255, ${ridgePeak})`);
+          rGrad.addColorStop(1, `rgba(235, 244, 255, ${ridgeBase * 0.9})`);
+
+          ctx.strokeStyle = rGrad;
+          ctx.lineWidth = (isPrimaryRidge ? 1.25 : 1.0) + flashBoost * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderIncidentBeam(
+        dt,
+        nowSec,
+        prism,
+        incidentProgress,
+        interiorProgress,
+        impactFlash,
+        globalLightFade
+      ) {
+        if (incidentProgress <= 0.002 || globalLightFade <= 0.002) return;
+
+        const x1 = prism.pIn.sx;
+        const y1 = prism.pIn.sy;
+        const incAngle = -0.188 + (state.pitch - 0.23) * 0.14;
+        const xStart = Math.min(x1 - 90, state.S0.x + 20);
+        const span = Math.max(90, (x1 - xStart) / Math.cos(incAngle));
+        const x0 = x1 - Math.cos(incAngle) * span;
+        const y0 = y1 - Math.sin(incAngle) * span;
+
+        const tipX = lerp(x0, x1, incidentProgress);
+        const tipY = lerp(y0, y1, incidentProgress);
+
+        const dx = tipX - x0;
+        const dy = tipY - y0;
+        const curLen = Math.hypot(dx, dy);
+        if (curLen < 2) return;
+
+        const ux = dx / curLen;
+        const uy = dy / curLen;
+        const nx = -uy;
+        const ny = ux;
+        const fade = globalLightFade;
+        const settledEnd = incidentProgress >= 0.99;
+
+        // Layer 1: Ultra-soft wide silver-white air halo (0.15~0.25) with smooth origin fade-in
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.filter = "blur(7px)";
+
+        const w0 = 5.5;
+        const w1 = 3.8;
+        const haloGrad = ctx.createLinearGradient(x0, y0, tipX, tipY);
+        haloGrad.addColorStop(0, "rgba(220, 234, 252, 0)");
+        haloGrad.addColorStop(0.38, `rgba(226, 238, 255, ${0.09 * fade})`);
+        haloGrad.addColorStop(0.85, `rgba(238, 246, 255, ${0.19 * fade})`);
+        haloGrad.addColorStop(
+          1,
+          settledEnd
+            ? `rgba(244, 249, 255, ${0.21 * fade})`
+            : `rgba(244, 249, 255, ${0.06 * fade})`
+        );
+
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.moveTo(x0 - nx * w0, y0 - ny * w0);
+        ctx.lineTo(tipX - nx * w1, tipY - ny * w1);
+        ctx.lineTo(tipX + nx * w1, tipY + ny * w1);
+        ctx.lineTo(x0 + nx * w0, y0 + ny * w0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.filter = "none";
+        ctx.restore();
+
+        // Layer 2: Crisp 1.5px high-purity pure white core filament
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        const coreGrad = ctx.createLinearGradient(x0, y0, tipX, tipY);
+        coreGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
+        coreGrad.addColorStop(0.28, `rgba(255, 255, 255, ${0.30 * fade})`);
+        coreGrad.addColorStop(0.88, `rgba(255, 255, 255, ${0.92 * fade})`);
+        coreGrad.addColorStop(
+          1,
+          settledEnd
+            ? `rgba(255, 255, 255, ${0.98 * fade})`
+            : `rgba(255, 255, 255, ${0.25 * fade})`
+        );
+
+        ctx.strokeStyle = coreGrad;
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = "butt";
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        // 6 barely-perceptible micro-dust specks inside the illuminated corridor
+        for (let i = 0; i < state.tyndallMotes.length; i++) {
+          const m = state.tyndallMotes[i];
+          m.u = (m.u + m.speedU * dt) % 1;
+          if (m.u > incidentProgress - 0.05) continue;
+
+          const vOff = m.vNorm * 3.5 + Math.sin(nowSec * m.freq + m.phase) * 0.9;
+          const mx = x0 + ux * (m.u * span) + nx * vOff;
+          const my = y0 + uy * (m.u * span) + ny * vOff;
+          const speckAlpha = Math.sin(m.u * Math.PI) * 0.09 * fade;
+          if (speckAlpha < 0.01) continue;
+
+          ctx.fillStyle = `rgba(235, 244, 255, ${speckAlpha})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, m.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+
+        // Soft entry micro-bloom only once white beam contacts the left crystal facet
+        if (incidentProgress >= 0.96) {
+          const contact = smoothstep(0.96, 1.0, incidentProgress);
+          drawSoftBloom(
+            x1,
+            y1,
+            13,
+            "228, 240, 255",
+            (0.24 * Math.max(contact, interiorProgress) + impactFlash * 0.36) * fade
+          );
+        }
+      }
+
+      function renderSpectralBeamsAndLeaders(nowSec, globalLightFade) {
+        if (globalLightFade <= 0.002) return;
+        if (state.phase !== "REFRACT" && state.phase !== "SETTLED" && state.phase !== "EXTINGUISH") {
+          return;
+        }
+
+        for (let i = 0; i < 4; i++) {
+          const b = BEAMS[i];
+          if (b.progress <= 0.002) continue;
+
+          const x0 = b.pOut.x;
+          const y0 = b.pOut.y;
+          const x1 = lerp(x0, b.pEnd.x, b.progress);
+          const y1 = lerp(y0, b.pEnd.y, b.progress);
+          const fw = b.focusWeight;
+          const fade = globalLightFade;
+
+          const wStart = 1.45 * (0.85 + 0.15 * fw);
+          const wEnd = lerp(2.2, 5.6, b.progress) * (0.85 + 0.22 * fw);
+          const isExtending = b.progress < 0.992;
+          const flareAmount = isExtending
+            ? smoothstep(0.05, 0.22, b.progress) *
+              (1 - smoothstep(0.84, 0.992, b.progress)) *
+              fade
+            : 0;
+
+          drawSoftBloom(x0, y0, 13, b.rgb, 0.28 * clamp(fw, 0.3, 1.35) * fade);
+
+          drawVolumetricBeam(
+            x0,
+            y0,
+            x1,
+            y1,
+            0.045,
+            b.rgb,
+            b.coreRgb,
+            fw * fade,
+            wStart,
+            wEnd,
+            true,
+            flareAmount
+          );
+
+          if (fw > 1.15 && !isExtending) {
+            const pulseT = (nowSec * 0.72 + i * 0.25) % 1;
+            const seg0 = Math.max(0.05, pulseT - 0.14);
+            const seg1 = Math.min(0.95, pulseT + 0.06);
+            if (seg1 > seg0 + 0.02) {
+              drawVolumetricBeam(
+                lerp(x0, b.pEnd.x, seg0),
+                lerp(y0, b.pEnd.y, seg0),
+                lerp(x0, b.pEnd.x, seg1),
+                lerp(y0, b.pEnd.y, seg1),
+                0.2,
+                b.rgb,
+                b.coreRgb,
+                (fw - 1) * 0.65 * fade,
+                1.2,
+                2.0,
+                true,
+                0
+              );
+            }
+          }
+
+          if (b.progress > 0.85) {
+            const starAlpha =
+              smoothstep(0.85, 1.0, b.progress) * clamp(fw, 0.28, 1.35) * fade;
+            const sx = b.pEnd.x;
+            const sy = b.pEnd.y;
+
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+
+            const haloR = 5.5;
+            const sHalo = ctx.createRadialGradient(sx, sy, 0, sx, sy, haloR);
+            sHalo.addColorStop(0, `rgba(${b.rgb}, ${0.36 * starAlpha})`);
+            sHalo.addColorStop(1, `rgba(${b.rgb}, 0)`);
+            ctx.fillStyle = sHalo;
+            ctx.beginPath();
+            ctx.arc(sx, sy, haloR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, 0.92 * starAlpha)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+          }
+        }
+      }
+
+      // Emit a single fragment into the fan-shaped optical wave from the right crystal face
+      function spawnWaveFragment(prism, index) {
+        const pTop = prism.pOuts[0];
+        const pBot = prism.pOuts[3];
+        const u = clamp(Math.random() * 1.08 - 0.04, -0.04, 1.04);
+        const angle = lerp(-0.56, 0.56, clamp(u, 0, 1)) + (Math.random() - 0.5) * 0.22;
+        const speed = 210 + Math.random() * 240;
+
+        const sp = sampleSpectrumRGB(clamp(u, 0, 1));
+        const r = Math.round(lerp(228, sp.r, 0.22));
+        const g = Math.round(lerp(235, sp.g, 0.22));
+        const b = Math.round(lerp(246, sp.b, 0.22));
+
+        const sx = lerp(pTop.sx, pBot.sx, clamp(u, 0, 1)) + Math.cos(angle) * (4 + Math.random() * 14);
+        const sy = lerp(pTop.sy, pBot.sy, clamp(u, 0, 1)) + Math.sin(angle) * (4 + Math.random() * 14);
+
+        state.particles.push({
+          word: WAVE_FRAGMENTS[index % WAVE_FRAGMENTS.length],
+          x: sx,
+          y: sy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          dirX: Math.cos(angle),
+          dirY: Math.sin(angle),
+          thrust: 680 + Math.random() * 420,
+          rot: angle * 0.28 + (Math.random() - 0.5) * 0.22,
+          omega: (Math.random() - 0.5) * 0.75,
+          fontSize: 10 + Math.random() * 10.5,
+          baseAlpha: 0.22 + Math.random() * 0.26,
+          rgb: `${r}, ${g}, ${b}`,
+          age: 0,
+          maxLife: 0.78 + Math.random() * 0.40,
+        });
+      }
+
+      function updateAndRenderWaveParticles(dt, prism) {
+        if (
+          (state.phase === "REFRACT" || state.phase === "SETTLED") &&
+          state.seqTime >= 0.85 &&
+          state.waveSpawnedCount < WAVE_TOTAL
+        ) {
+          const waveProgress = clamp((state.seqTime - 0.85) / 0.18, 0, 1);
+          const targetCount = Math.min(WAVE_TOTAL, Math.max(48, Math.floor(waveProgress * WAVE_TOTAL)));
+          while (state.waveSpawnedCount < targetCount) {
+            spawnWaveFragment(prism, state.waveSpawnedCount);
+            state.waveSpawnedCount++;
+          }
+        }
+
+        if (state.particles.length === 0) return;
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.age += dt;
+          if (p.age >= p.maxLife) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+
+          if (p.age < 0.36) {
+            p.vx += p.dirX * p.thrust * dt;
+            p.vy += p.dirY * p.thrust * dt;
+          } else {
+            const drag = Math.exp(-2.6 * dt);
+            p.vx *= drag;
+            p.vy *= drag;
+          }
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.omega * dt;
+
+          const lifeNorm = p.age / p.maxLife;
+          const fadeIn = clamp(p.age / 0.085, 0, 1);
+          const fadeOut = Math.pow(1 - lifeNorm, 2.1);
+          const alpha = p.baseAlpha * fadeIn * fadeOut;
+          if (alpha < 0.008) continue;
+
+          ctx.font = `300 ${p.fontSize.toFixed(1)}px "Noto Serif SC", Georgia, serif`;
+
+          const echoAlpha1 = alpha * 0.36;
+          if (echoAlpha1 >= 0.01) {
+            ctx.save();
+            ctx.translate(p.x - p.vx * 0.013, p.y - p.vy * 0.013);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = `rgba(${p.rgb}, ${echoAlpha1})`;
+            ctx.fillText(p.word, 0, 0);
+            ctx.restore();
+          }
+
+          const echoAlpha2 = alpha * 0.16;
+          if (echoAlpha2 >= 0.01) {
+            ctx.save();
+            ctx.translate(p.x - p.vx * 0.026, p.y - p.vy * 0.026);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = `rgba(${p.rgb}, ${echoAlpha2})`;
+            ctx.fillText(p.word, 0, 0);
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = `rgba(${p.rgb}, ${alpha})`;
+          ctx.fillText(p.word, 0, 0);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function distToSegment(px, py, ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        if (len2 < 1e-4) return Math.hypot(px - ax, py - ay);
+        const t = clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1);
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      }
+
+      function updateHoverFromCanvas() {
+        if (state.phase !== "REFRACT" && state.phase !== "SETTLED") {
+          state.hoveredByCanvas = -1;
+          return;
+        }
+        let best = -1;
+        let bestDist = 22;
+        for (let i = 0; i < 4; i++) {
+          const b = BEAMS[i];
+          if (b.progress < 0.78) continue;
+          const d = distToSegment(
+            state.mouseX,
+            state.mouseY,
+            b.pOut.x,
+            b.pOut.y,
+            b.pEnd.x,
+            b.pEnd.y
+          );
+          if (d < bestDist) {
+            bestDist = d;
+            best = i;
+          }
+        }
+        state.hoveredByCanvas = best;
+      }
+
+      function startPropagationNow(question) {
+        updateViewpointTexts(question);
+
+        state.phase = "INCIDENT";
+        state.seqTime = 0;
+        state.incidentProgress = 0;
+        state.interiorProgress = 0;
+        state.globalLightFade = 1;
+        state.hitTriggered = false;
+        state.pendingQuestion = null;
+        state.waveSpawnedCount = 0;
+        state.particles = [];
+        state.keystrokeImpulse = 1.0;
+
+        for (let i = 0; i < 4; i++) {
+          BEAMS[i].progress = 0;
+          BEAMS[i].labelProgress = 0;
+          viewpointEls[i].classList.remove(
+            "is-visible",
+            "is-active",
+            "is-dimmed",
+            "is-extinguishing"
+          );
+        }
+      }
+
+      function triggerRefraction(customQuestion) {
+        if (typeof customQuestion === "string") {
+          questionInputEl.value = customQuestion;
+        }
+        const q = questionInputEl.value;
+
+        if (state.phase === "IDLE") {
+          startPropagationNow(q);
+          return;
+        }
+
+        state.pendingQuestion = q;
+        state.extinguishTime = 0;
+        state.extinguishStartFade = state.globalLightFade || 1;
+        state.phase = "EXTINGUISH";
+        state.hoveredByDom = -1;
+        state.hoveredByCanvas = -1;
+        state.hoveredBeam = -1;
+
+        for (let i = 0; i < 4; i++) {
+          viewpointEls[i].classList.remove("is-visible", "is-active", "is-dimmed");
+          viewpointEls[i].classList.add("is-extinguishing");
+        }
+      }
+
+      window.addEventListener("pointermove", (e) => {
+        state.mouseX = e.clientX;
+        state.mouseY = e.clientY;
+        updateHoverFromCanvas();
+      });
+
+      for (let i = 0; i < 4; i++) {
+        viewpointEls[i].addEventListener("pointerenter", () => {
+          state.hoveredByDom = i;
+        });
+        viewpointEls[i].addEventListener("pointerleave", () => {
+          if (state.hoveredByDom === i) state.hoveredByDom = -1;
+        });
+      }
+
+      questionInputEl.addEventListener("focus", () => {
+        state.isFocused = true;
+      });
+      questionInputEl.addEventListener("blur", () => {
+        state.isFocused = false;
+      });
+      questionInputEl.addEventListener("input", () => {
+        state.keystrokeImpulse = Math.min(1, state.keystrokeImpulse + 0.45);
+      });
+      questionInputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          triggerRefraction();
+        }
+      });
+
+      triggerHintEl.addEventListener("click", () => {
+        triggerRefraction();
+      });
+      triggerHintEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          triggerRefraction();
+        }
+      });
+
+      const presetTopicBtns = Array.from(document.querySelectorAll(".preset-btn"));
+      for (let i = 0; i < presetTopicBtns.length; i++) {
+        presetTopicBtns[i].addEventListener("click", () => {
+          const q = presetTopicBtns[i].dataset.q || presetTopicBtns[i].textContent;
+          triggerRefraction(q);
+        });
+      }
+
+      function tick(now) {
+        const dt = Math.min((now - state.lastTime) / 1000, 0.05);
+        state.lastTime = now;
+        const nowSec = now * 0.001;
+
+        state.hoveredBeam =
+          state.hoveredByDom !== -1 ? state.hoveredByDom : state.hoveredByCanvas;
+
+        // Typing energy charge
+        state.keystrokeImpulse *= Math.exp(-4.8 * dt);
+        const lenCharge = Math.min(0.45, questionInputEl.value.trim().length * 0.018);
+        const focusCharge = state.isFocused ? 0.14 : 0;
+        const targetCharge = Math.min(1, focusCharge + lenCharge + state.keystrokeImpulse * 0.54);
+        state.typingCharge = lerp(state.typingCharge, targetCharge, 1 - Math.exp(-10 * dt));
+        document.documentElement.style.setProperty("--charge", state.typingCharge.toFixed(3));
+
+        // 3D prism attitude spring + mouse spatial parallax + hover bias + recoil
+        const normX = clamp(state.mouseX / state.W, 0, 1) - 0.5;
+        const normY = clamp(state.mouseY / state.H, 0, 1) - 0.5;
+
+        const idleYaw = Math.sin(nowSec * 0.55) * 0.045;
+        const idlePitch = Math.cos(nowSec * 0.42) * 0.03;
+        const mouseYaw = normX * 0.54;
+        const mousePitch = -normY * 0.38;
+        const hoverYaw = state.hoveredBeam !== -1 ? 0.12 : 0;
+        const hoverPitch =
+          state.hoveredBeam !== -1 ? (state.hoveredBeam - 1.5) * -0.072 : 0;
+
+        state.recoilVel += (-18 * state.recoilYaw - 7.5 * state.recoilVel) * dt;
+        state.recoilYaw += state.recoilVel * dt;
+
+        const targetYaw = -0.42 + idleYaw + mouseYaw + hoverYaw + state.recoilYaw;
+        const targetPitch = 0.23 + idlePitch + mousePitch + hoverPitch;
+        const targetRoll = -0.045 + normX * 0.03;
+
+        const rotDamp = 1 - Math.exp(-6.5 * dt);
+        state.yaw = lerp(state.yaw, targetYaw, rotDamp);
+        state.pitch = lerp(state.pitch, targetPitch, rotDamp);
+        state.roll = lerp(state.roll, targetRoll, rotDamp);
+
+        const focusDamp = 1 - Math.exp(-9 * dt);
+        for (let i = 0; i < 4; i++) {
+          const targetFW =
+            state.hoveredBeam === -1 ? 1.0 : state.hoveredBeam === i ? 1.75 : 0.22;
+          BEAMS[i].focusWeight = lerp(BEAMS[i].focusWeight, targetFW, focusDamp);
+        }
+
+        // Strict 4-stage propagation state machine
+        let impactFlash = 0;
+        let strobeFlash = 0;
+
+        if (state.phase === "IDLE") {
+          state.globalLightFade = 0;
+          state.incidentProgress = 0;
+          state.interiorProgress = 0;
+        } else if (state.phase === "EXTINGUISH") {
+          state.extinguishTime += dt;
+          const tNorm = clamp(state.extinguishTime / 0.25, 0, 1);
+          state.globalLightFade = state.extinguishStartFade * (1 - smoothstep(0, 1, tNorm));
+          if (state.extinguishTime >= 0.25) {
+            startPropagationNow(
+              state.pendingQuestion !== null ? state.pendingQuestion : questionInputEl.value
+            );
+          }
+        } else {
+          state.seqTime += dt;
+          const st = state.seqTime;
+          state.globalLightFade = 1;
+
+          if (st < 0.40) {
+            state.phase = "INCIDENT";
+            state.incidentProgress = easeOutCubic(st / 0.40);
+            state.interiorProgress = 0;
+            for (let i = 0; i < 4; i++) {
+              BEAMS[i].progress = 0;
+              BEAMS[i].labelProgress = 0;
+            }
+          } else if (st < 0.85) {
+            if (!state.hitTriggered) {
+              state.hitTriggered = true;
+              state.recoilVel = -0.85;
+            }
+            state.phase = "INTERIOR";
+            state.incidentProgress = 1;
+            impactFlash = Math.exp(-(st - 0.40) * 6.5);
+            state.interiorProgress = smoothstep(0, 1, (st - 0.40) / 0.45);
+            for (let i = 0; i < 4; i++) {
+              BEAMS[i].progress = 0;
+              BEAMS[i].labelProgress = 0;
+            }
+          } else {
+            state.phase = st < 1.80 ? "REFRACT" : "SETTLED";
+            state.incidentProgress = 1;
+            state.interiorProgress = 1;
+            impactFlash = Math.exp(-(st - 0.40) * 6.5);
+            if (st < 1.15) {
+              strobeFlash = Math.sin(((st - 0.85) / 0.30) * Math.PI) * 0.45;
+            }
+
+            for (let i = 0; i < 4; i++) {
+              const tStart = 0.85 + i * 0.045;
+              BEAMS[i].progress = easeOutQuart(clamp((st - tStart) / 0.68, 0, 1));
+
+              const tLabelStart = 1.35 + i * 0.10;
+              BEAMS[i].labelProgress = easeOutCubic(clamp((st - tLabelStart) / 0.32, 0, 1));
+            }
+          }
+        }
+
+        const prism = buildPrism3D(nowSec);
+
+        // Clear pure matte obsidian bench
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        ctx.fillStyle = "#070708";
+        ctx.fillRect(0, 0, state.W, state.H);
+
+        // Ultra-subtle ambient optical bench falloff
+        const amb = ctx.createRadialGradient(
+          prism.cx,
+          prism.cy,
+          20,
+          prism.cx,
+          prism.cy,
+          prism.Hp * 1.45
+        );
+        amb.addColorStop(
+          0,
+          `rgba(255, 255, 255, ${
+            0.012 + Math.max(strobeFlash, impactFlash) * 0.025 * state.globalLightFade
+          })`
+        );
+        amb.addColorStop(1, "rgba(7, 7, 8, 0)");
+        ctx.fillStyle = amb;
+        ctx.fillRect(0, 0, state.W, state.H);
+
+        // Render passes in strict 3D depth & optical order
+        renderPrismBackAndInterior(
+          prism,
+          strobeFlash,
+          impactFlash,
+          state.interiorProgress,
+          state.globalLightFade
+        );
+        renderPrismFrontAndEdges(
+          prism,
+          strobeFlash * state.globalLightFade,
+          impactFlash * state.globalLightFade,
+          normX,
+          normY
+        );
+        renderIncidentBeam(
+          dt,
+          nowSec,
+          prism,
+          state.incidentProgress,
+          state.interiorProgress,
+          impactFlash,
+          state.globalLightFade
+        );
+        renderSpectralBeamsAndLeaders(nowSec, state.globalLightFade);
+        updateAndRenderWaveParticles(dt, prism);
+
+        // Sync sequential de-cardified 3-tier sub-viewpoint DOM overlays
+        const showLabels = state.phase === "REFRACT" || state.phase === "SETTLED";
+        for (let i = 0; i < 4; i++) {
+          const b = BEAMS[i];
+          const el = viewpointEls[i];
+          if (showLabels && b.labelProgress > 0.25) {
+            el.style.transform = `translate3d(${b.labelPos.x.toFixed(1)}px, ${b.labelPos.y.toFixed(1)}px, 0)`;
+            el.classList.remove("is-extinguishing");
+            el.classList.add("is-visible");
+            el.classList.toggle("is-active", state.hoveredBeam === i);
+            el.classList.toggle(
+              "is-dimmed",
+              state.hoveredBeam !== -1 && state.hoveredBeam !== i
+            );
+          } else if (state.phase !== "EXTINGUISH") {
+            el.classList.remove("is-visible", "is-active", "is-dimmed", "is-extinguishing");
+          }
+        }
+
+        // Throttled telemetry readout (~15Hz)
+        if (now - state.lastTelemetryTime > 65) {
+          state.lastTelemetryTime = now;
+          const pDegNum = (state.pitch * 180) / Math.PI;
+          const yDegNum = (state.yaw * 180) / Math.PI;
+          const pDeg = pDegNum.toFixed(1);
+          const yDeg = yDegNum.toFixed(1);
+          const modeLabel =
+            state.hoveredBeam !== -1 && showLabels
+              ? `FOCUS 0${state.hoveredBeam + 1}`
+              : state.phase;
+          const beamCount =
+            (state.phase === "REFRACT" || state.phase === "SETTLED") && BEAMS[0].progress > 0.02
+              ? "04"
+              : "00";
+          telemetryLeftEl.textContent =
+            `PITCH ${pDegNum >= 0 ? "+" : ""}${pDeg}° · ` +
+            `YAW ${yDegNum >= 0 ? "+" : ""}${yDeg}° · ` +
+            `STATE ${modeLabel} · ` +
+            `BEAMS ${beamCount}`;
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

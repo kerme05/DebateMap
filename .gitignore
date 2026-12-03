@@ -6,6 +6,7 @@ desktop.ini
 # Editor / IDE directories
 .vscode/
 .idea/
+.vs/
 *.swp
 *.swo
 
