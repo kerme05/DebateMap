@@ -1,6 +1,7 @@
 """Offline contract tests. All HTTP traffic goes to a real loopback Uvicorn server."""
 import asyncio
 import json
+import os
 import secrets
 import socket
 import threading
@@ -133,7 +134,8 @@ class ContractTests(unittest.TestCase):
             model.assert_not_called()
 
     def test_bad_inputs_and_no_real_snapshots(self):
-        with patch.dict("os.environ", {}, clear=True), server() as c:
+        base_env = {k: v for k, v in os.environ.items() if k.upper() == "SYSTEMROOT"}
+        with patch.dict("os.environ", base_env, clear=True), server() as c:
             for body in ({"question": " xx ", "mode": "live"}, {"question": 12345, "mode": "demo"},
                          {"question":"a"*121, "mode":"test"}, {"question":"未知话题","mode":"fake"},
                          {"question":"香港一年硕","mode":"test","extra":1}):

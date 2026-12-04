@@ -116,13 +116,18 @@
       right: 48px;
     }
 
+    @media (max-width: 980px) {
+      .telemetry--right {
+        display: none;
+      }
+    }
+
     /* Minimalist hairline input anchored to the incident white beam origin */
     .beam-origin {
       position: fixed;
       left: clamp(36px, 4vw, 76px);
-      width: clamp(210px, 17.5vw, 285px);
-      top: 54vh;
-      transform: translateY(-100%);
+      width: clamp(220px, 18.5vw, 296px);
+      top: 44vh;
       z-index: 15;
     }
 
@@ -207,6 +212,681 @@
 
     .preset-btn:hover {
       color: rgba(246, 244, 239, 0.78);
+    }
+
+    .preset-btn.is-current {
+      color: rgba(246, 244, 239, 0.88);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Mode selector & live stream status */
+    .mode-bar {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10.5px;
+      color: rgba(235, 233, 228, 0.34);
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 2px;
+      padding: 2px 7px;
+      font-family: var(--serif-font);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: rgba(235, 233, 228, 0.48);
+      cursor: pointer;
+      transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .mode-btn:hover {
+      color: rgba(246, 244, 239, 0.86);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+
+    .mode-btn.is-selected {
+      color: rgba(255, 255, 255, 0.94);
+      border-color: rgba(255, 255, 255, 0.56);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .stream-status {
+      margin-top: 12px;
+      min-height: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--serif-font);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: rgba(235, 233, 228, 0.56);
+      user-select: text;
+    }
+
+    .stream-status-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: rgba(242, 240, 235, 0.78);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .status-pill.is-limited {
+      border-color: rgba(255, 171, 0, 0.42);
+      color: rgba(255, 206, 108, 0.92);
+    }
+
+    .status-pill.is-error {
+      border-color: rgba(255, 23, 68, 0.48);
+      color: rgba(255, 138, 158, 0.94);
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(242, 240, 235, 0.65);
+      display: inline-block;
+    }
+
+    .status-dot.is-pulsing {
+      background: #00e676;
+      animation: statusPulse 1.1s ease-in-out infinite;
+    }
+
+    .status-dot.is-error {
+      background: #ff1744;
+    }
+
+    @keyframes statusPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .stream-error-box {
+      margin-top: 2px;
+      padding: 8px 10px;
+      border-left: 1.5px solid rgba(255, 23, 68, 0.72);
+      background: rgba(255, 23, 68, 0.08);
+      color: rgba(255, 210, 218, 0.92);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .stream-error-actions {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .inline-action-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 2px;
+      padding: 2px 8px;
+      font-family: var(--serif-font);
+      font-size: 11px;
+      color: rgba(246, 244, 239, 0.88);
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .inline-action-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .inline-action-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Top-right inspector entry bar */
+    .top-actions {
+      position: fixed;
+      top: 34px;
+      right: 48px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .inspector-trigger {
+      background: rgba(14, 15, 19, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 2px;
+      padding: 7px 13px;
+      font-family: var(--serif-font);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: rgba(242, 240, 235, 0.82);
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+    }
+
+    .inspector-trigger:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.46);
+      color: #ffffff;
+      background: rgba(24, 26, 34, 0.86);
+    }
+
+    .inspector-trigger:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .inspector-trigger.is-active {
+      border-color: rgba(255, 255, 255, 0.52);
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Evidence, 2D Map & Roundtable slide-over drawer */
+    .inspector-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(460px, 94vw);
+      height: 100vh;
+      z-index: 30;
+      background: rgba(9, 10, 14, 0.92);
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: text;
+    }
+
+    .inspector-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 22px 24px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drawer-header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drawer-question {
+      font-family: var(--serif-font);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: rgba(248, 246, 242, 0.96);
+    }
+
+    .drawer-close {
+      background: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      color: rgba(242, 240, 235, 0.68);
+      font-family: var(--mono-font);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .drawer-close:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.44);
+    }
+
+    .drawer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10.5px;
+      color: rgba(235, 233, 228, 0.48);
+    }
+
+    .drawer-tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 24px;
+      gap: 18px;
+    }
+
+    .drawer-tab {
+      background: none;
+      border: 0;
+      border-bottom: 1.5px solid transparent;
+      padding: 11px 2px 10px;
+      font-family: var(--serif-font);
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+      color: rgba(235, 233, 228, 0.46);
+      cursor: pointer;
+      transition: color 160ms ease, border-color 160ms ease;
+    }
+
+    .drawer-tab:hover {
+      color: rgba(246, 244, 239, 0.84);
+    }
+
+    .drawer-tab.is-active {
+      color: #ffffff;
+      border-bottom-color: rgba(255, 255, 255, 0.85);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .drawer-panel[hidden] {
+      display: none;
+    }
+
+    .section-caption {
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: rgba(235, 233, 228, 0.42);
+      margin-bottom: 8px;
+    }
+
+    /* 2D Axis Map */
+    .coord-box {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.02);
+      padding: 14px;
+    }
+
+    .coord-note {
+      font-size: 11px;
+      color: rgba(235, 233, 228, 0.48);
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .coord-grid-wrap {
+      position: relative;
+      padding: 20px 10px 22px;
+    }
+
+    .coord-axis-top,
+    .coord-axis-bottom {
+      text-align: center;
+      font-size: 10.5px;
+      color: rgba(235, 233, 228, 0.58);
+      letter-spacing: 0.04em;
+    }
+
+    .coord-axis-top {
+      margin-bottom: 6px;
+    }
+
+    .coord-axis-bottom {
+      margin-top: 6px;
+    }
+
+    .coord-plot {
+      position: relative;
+      width: 100%;
+      height: 190px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        linear-gradient(to right, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.12) 50%, transparent calc(50% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.12) 50%, transparent calc(50% + 0.5px)),
+        rgba(7, 8, 12, 0.65);
+    }
+
+    .coord-x-ends {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 10.5px;
+      color: rgba(235, 233, 228, 0.54);
+      gap: 8px;
+    }
+
+    .coord-axis-name {
+      color: rgba(235, 233, 228, 0.36);
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10px;
+    }
+
+    .coord-point {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 2px;
+    }
+
+    .coord-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--pt-color, #ffffff);
+      box-shadow: 0 0 10px var(--pt-color, #ffffff);
+      flex-shrink: 0;
+    }
+
+    .coord-point-label {
+      font-family: var(--serif-font);
+      font-size: 11px;
+      color: rgba(246, 244, 239, 0.9);
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    }
+
+    .coord-unplaced {
+      margin-top: 8px;
+      font-size: 11px;
+      color: rgba(235, 233, 228, 0.45);
+    }
+
+    /* Detail cards inside drawer */
+    .detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .detail-card {
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 2px solid var(--vp-color, rgba(255, 255, 255, 0.35));
+      background: rgba(255, 255, 255, 0.025);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .detail-card.is-highlighted {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.24);
+      border-left-color: var(--vp-color, #ffffff);
+    }
+
+    .detail-tag {
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--vp-color, rgba(255, 255, 255, 0.82));
+    }
+
+    .detail-conclusion {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: #ffffff;
+    }
+
+    .detail-sub {
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(235, 233, 228, 0.68);
+    }
+
+    .detail-meta {
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10.5px;
+      color: rgba(235, 233, 228, 0.44);
+    }
+
+    .source-card {
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .source-header {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .source-id {
+      font-family: var(--mono-font);
+      font-size: 10.5px;
+      color: rgba(235, 233, 228, 0.48);
+    }
+
+    .source-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(246, 244, 239, 0.92);
+    }
+
+    .source-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: #7cc7ff;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .source-link:hover {
+      color: #b8e0ff;
+    }
+
+    .source-excerpt {
+      font-size: 12px;
+      line-height: 1.58;
+      color: rgba(235, 233, 228, 0.68);
+    }
+
+    .source-provenance {
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10px;
+      color: rgba(235, 233, 228, 0.36);
+    }
+
+    /* Roundtable panel */
+    .roundtable-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .roundtable-input {
+      width: 100%;
+      min-height: 68px;
+      resize: vertical;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 10px 12px;
+      font-family: var(--serif-font);
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(246, 244, 239, 0.94);
+      outline: none;
+    }
+
+    .roundtable-input:focus {
+      border-color: rgba(255, 255, 255, 0.44);
+    }
+
+    .roundtable-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .roundtable-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .roundtable-chip {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      padding: 3px 8px;
+      font-family: var(--serif-font);
+      font-size: 11px;
+      color: rgba(235, 233, 228, 0.56);
+      cursor: pointer;
+    }
+
+    .roundtable-chip:hover {
+      color: rgba(246, 244, 239, 0.88);
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
+    .roundtable-submit {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 2px;
+      padding: 6px 14px;
+      font-family: var(--serif-font);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .roundtable-submit:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.56);
+    }
+
+    .roundtable-submit:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .speaker-card {
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.025);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .speaker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .speaker-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(248, 246, 242, 0.94);
+    }
+
+    .speaker-basis {
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 10px;
+      padding: 1px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: rgba(235, 233, 228, 0.64);
+    }
+
+    .speaker-premise {
+      font-size: 11.5px;
+      color: rgba(235, 233, 228, 0.56);
+      padding-left: 8px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      line-height: 1.5;
+    }
+
+    .speaker-text {
+      font-size: 13px;
+      line-height: 1.62;
+      color: rgba(244, 242, 238, 0.9);
+    }
+
+    .summary-card {
+      padding: 14px;
+      border: 1px solid rgba(0, 230, 118, 0.28);
+      background: rgba(0, 230, 118, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .summary-title {
+      font-family: var(--mono-font), var(--serif-font);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(140, 245, 190, 0.92);
+    }
+
+    .summary-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(246, 244, 239, 0.92);
+    }
+
+    .summary-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(235, 233, 228, 0.78);
+    }
+
+    .empty-hint {
+      font-size: 12px;
+      line-height: 1.6;
+      color: rgba(235, 233, 228, 0.48);
+      padding: 12px 0;
+    }
+
+    .viewpoint-item.is-empty {
+      display: none;
     }
 
     /* De-cardified sequential sub-viewpoint annotations */
@@ -330,43 +1010,129 @@
       <span>·</span>
       <button type="button" class="preset-btn" data-q="35 岁离开大厂还有哪些出路？">大厂 35 岁出路</button>
     </div>
+    <div class="mode-bar" id="mode-bar" role="group" aria-label="分析模式">
+      <button type="button" class="mode-btn is-selected" data-mode="test">人工测试</button>
+      <button type="button" class="mode-btn" data-mode="demo">演示快照</button>
+      <button type="button" class="mode-btn" data-mode="live">实时检索</button>
+    </div>
+    <div class="stream-status" id="stream-status" aria-live="polite">
+      <div class="stream-status-line">
+        <span class="status-pill" id="active-mode-badge">人工测试材料</span>
+        <span id="stream-stage-text">待命 · 按回车发起分析</span>
+      </div>
+      <div class="stream-error-box" id="stream-error-box" hidden></div>
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <button type="button" class="inspector-trigger" id="btn-open-evidence" disabled>
+      坐标与证据
+    </button>
+    <button type="button" class="inspector-trigger" id="btn-open-roundtable" disabled>
+      模拟圆桌
+    </button>
   </div>
 
   <div class="viewpoints-layer" id="viewpoints-layer">
-    <div class="viewpoint-item" data-index="0" style="--vp-color: #0099ff">
+    <div class="viewpoint-item is-empty" data-index="0" style="--vp-color: #0099ff" role="button" tabindex="0">
       <div class="viewpoint-inner">
-        <div class="viewpoint-tag">01 · 理性算账派</div>
-        <div class="viewpoint-conclusion">短期回本周期超4年，性价比偏低</div>
-        <div class="viewpoint-premise">成立前提：仅看短期起薪，且回内地普通私企</div>
+        <div class="viewpoint-tag"></div>
+        <div class="viewpoint-conclusion"></div>
+        <div class="viewpoint-premise"></div>
       </div>
     </div>
-    <div class="viewpoint-item" data-index="1" style="--vp-color: #00e676">
+    <div class="viewpoint-item is-empty" data-index="1" style="--vp-color: #00e676" role="button" tabindex="0">
       <div class="viewpoint-inner">
-        <div class="viewpoint-tag">02 · 湾区跳板派</div>
-        <div class="viewpoint-conclusion">留港身份与外资跳板具备显著长期溢价</div>
-        <div class="viewpoint-premise">成立前提：目标是留港拿身份或进外资/大厂</div>
+        <div class="viewpoint-tag"></div>
+        <div class="viewpoint-conclusion"></div>
+        <div class="viewpoint-premise"></div>
       </div>
     </div>
-    <div class="viewpoint-item" data-index="2" style="--vp-color: #ffab00">
+    <div class="viewpoint-item is-empty" data-index="2" style="--vp-color: #ffab00" role="button" tabindex="0">
       <div class="viewpoint-inner">
-        <div class="viewpoint-tag">03 · 体验与视野派</div>
-        <div class="viewpoint-conclusion">一年制时间成本极低，快速完成学历跃迁</div>
-        <div class="viewpoint-premise">成立前提：家庭预算充足，看重一年制时间成本</div>
+        <div class="viewpoint-tag"></div>
+        <div class="viewpoint-conclusion"></div>
+        <div class="viewpoint-premise"></div>
       </div>
     </div>
-    <div class="viewpoint-item" data-index="3" style="--vp-color: #ff1744">
+    <div class="viewpoint-item is-empty" data-index="3" style="--vp-color: #ff1744" role="button" tabindex="0">
       <div class="viewpoint-inner">
-        <div class="viewpoint-tag">04 · 行业劝退派</div>
-        <div class="viewpoint-conclusion">学历贬值叠加秋招内卷，裸辞读硕风险高</div>
-        <div class="viewpoint-premise">成立前提：无实习经历且只想回内地普通私企</div>
+        <div class="viewpoint-tag"></div>
+        <div class="viewpoint-conclusion"></div>
+        <div class="viewpoint-premise"></div>
       </div>
     </div>
   </div>
+
+  <aside class="inspector-drawer" id="inspector-drawer" aria-label="分析档案与圆桌推演">
+    <div class="drawer-header">
+      <div class="drawer-header-top">
+        <div class="drawer-question" id="drawer-question">尚未分析</div>
+        <button type="button" class="drawer-close" id="drawer-close" aria-label="关闭面板">×</button>
+      </div>
+      <div class="drawer-meta" id="drawer-meta"></div>
+    </div>
+    <div class="drawer-tabs" role="tablist">
+      <button type="button" class="drawer-tab is-active" data-tab="map" role="tab" aria-selected="true">坐标与观点</button>
+      <button type="button" class="drawer-tab" data-tab="sources" role="tab" aria-selected="false">依据来源</button>
+      <button type="button" class="drawer-tab" data-tab="roundtable" role="tab" aria-selected="false">模拟圆桌</button>
+    </div>
+    <div class="drawer-body">
+      <section class="drawer-panel" id="panel-map" role="tabpanel">
+        <div class="coord-box" id="coord-box">
+          <div class="section-caption">2D 观点坐标（非赞同率）</div>
+          <div class="coord-note" id="coord-note">坐标轴来自本次分析，不能解释为赞同率。仅绘制 x、y 均非 null 的观点。</div>
+          <div class="coord-grid-wrap">
+            <div class="coord-axis-top" id="axis-y-high"></div>
+            <div class="coord-plot" id="coord-plot"></div>
+            <div class="coord-axis-bottom" id="axis-y-low"></div>
+            <div class="coord-x-ends">
+              <span id="axis-x-low"></span>
+              <span class="coord-axis-name" id="axis-names"></span>
+              <span id="axis-x-high"></span>
+            </div>
+          </div>
+          <div class="coord-unplaced" id="coord-unplaced" hidden></div>
+        </div>
+        <div style="margin-top: 16px;">
+          <div class="section-caption" id="viewpoints-detail-caption">观点与盲区</div>
+          <div class="detail-list" id="viewpoints-detail-list"></div>
+        </div>
+      </section>
+
+      <section class="drawer-panel" id="panel-sources" role="tabpanel" hidden>
+        <div class="section-caption" id="sources-caption">引用来源</div>
+        <div class="detail-list" id="sources-list"></div>
+      </section>
+
+      <section class="drawer-panel" id="panel-roundtable" role="tabpanel" hidden>
+        <div class="roundtable-form">
+          <div class="section-caption">提交反例或新增条件（AI 模拟三角色推演）</div>
+          <textarea
+            id="roundtable-input"
+            class="roundtable-input"
+            maxlength="240"
+            placeholder="输入 4–240 字的挑战条件，例如：如果公司仍需要培养新人呢？"
+          ></textarea>
+          <div class="roundtable-suggestions" id="roundtable-suggestions"></div>
+          <div class="roundtable-controls">
+            <span class="detail-meta" id="roundtable-status">等待输入挑战条件</span>
+            <button type="button" class="roundtable-submit" id="roundtable-submit">开始圆桌推演</button>
+          </div>
+          <div class="stream-error-box" id="roundtable-error-box" hidden></div>
+        </div>
+        <div style="margin-top: 16px;">
+          <div class="detail-list" id="roundtable-list"></div>
+        </div>
+        <div style="margin-top: 14px;" id="roundtable-summary" hidden></div>
+      </section>
+    </div>
+  </aside>
 
   <div class="telemetry telemetry--left" id="telemetry-left" aria-hidden="true">
     PITCH +13.2° · YAW -24.1° · STATE IDLE · STANDBY
   </div>
-  <div class="telemetry telemetry--right" aria-hidden="true">
+  <div class="telemetry telemetry--right" id="telemetry-right" aria-hidden="true">
     3D OPTICAL PRISM · 4-BAND DISPERSION · OPTICAL BENCH 02
   </div>
 
@@ -383,7 +1149,9 @@
     <rect width="100%" height="100%" filter="url(#grain)" />
   </svg>
 
-  <script>
+  <script type="module">
+    import { events } from "./backend/client.mjs";
+
     (() => {
       "use strict";
 
@@ -393,7 +1161,82 @@
       const questionInputEl = document.getElementById("question-input");
       const triggerHintEl = document.getElementById("trigger-hint");
       const telemetryLeftEl = document.getElementById("telemetry-left");
+      const telemetryRightEl = document.getElementById("telemetry-right");
       const viewpointEls = Array.from(document.querySelectorAll(".viewpoint-item"));
+      const presetTopicBtns = Array.from(document.querySelectorAll(".preset-btn"));
+      const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+      const activeModeBadgeEl = document.getElementById("active-mode-badge");
+      const streamStageTextEl = document.getElementById("stream-stage-text");
+      const streamErrorBoxEl = document.getElementById("stream-error-box");
+
+      const openEvidenceBtn = document.getElementById("btn-open-evidence");
+      const openRoundtableBtn = document.getElementById("btn-open-roundtable");
+      const drawerEl = document.getElementById("inspector-drawer");
+      const drawerCloseBtn = document.getElementById("drawer-close");
+      const drawerQuestionEl = document.getElementById("drawer-question");
+      const drawerMetaEl = document.getElementById("drawer-meta");
+      const drawerTabs = Array.from(document.querySelectorAll(".drawer-tab"));
+      const drawerPanels = {
+        map: document.getElementById("panel-map"),
+        sources: document.getElementById("panel-sources"),
+        roundtable: document.getElementById("panel-roundtable"),
+      };
+
+      const axisYHighEl = document.getElementById("axis-y-high");
+      const axisYLowEl = document.getElementById("axis-y-low");
+      const axisXLowEl = document.getElementById("axis-x-low");
+      const axisXHighEl = document.getElementById("axis-x-high");
+      const axisNamesEl = document.getElementById("axis-names");
+      const coordPlotEl = document.getElementById("coord-plot");
+      const coordUnplacedEl = document.getElementById("coord-unplaced");
+      const viewpointsDetailCaptionEl = document.getElementById("viewpoints-detail-caption");
+      const viewpointsDetailListEl = document.getElementById("viewpoints-detail-list");
+      const sourcesCaptionEl = document.getElementById("sources-caption");
+      const sourcesListEl = document.getElementById("sources-list");
+
+      const roundtableInputEl = document.getElementById("roundtable-input");
+      const roundtableSuggestionsEl = document.getElementById("roundtable-suggestions");
+      const roundtableStatusEl = document.getElementById("roundtable-status");
+      const roundtableSubmitBtn = document.getElementById("roundtable-submit");
+      const roundtableErrorBoxEl = document.getElementById("roundtable-error-box");
+      const roundtableListEl = document.getElementById("roundtable-list");
+      const roundtableSummaryEl = document.getElementById("roundtable-summary");
+
+      const MODE_LABELS = {
+        test: "人工测试材料",
+        demo: "演示快照",
+        live: "实时检索",
+      };
+
+      const STAGE_LABELS = {
+        retrieving: "检索材料中…",
+        synthesizing: "折射解构中…",
+        roundtable: "圆桌推演中…",
+      };
+
+      const BEAM_COLORS = ["#0099ff", "#00e676", "#ffab00", "#ff1744"];
+      const TARGET_Y_LAYOUTS = {
+        1: [0.50],
+        2: [0.34, 0.66],
+        3: [0.24, 0.50, 0.76],
+        4: [0.185, 0.395, 0.605, 0.815],
+      };
+
+      function resolveApiBase() {
+        const param = new URLSearchParams(window.location.search).get("api");
+        if (param) return param;
+        if (window.location.protocol === "file:") return "http://127.0.0.1:8000";
+        if (
+          (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") &&
+          window.location.port &&
+          window.location.port !== "8000"
+        ) {
+          return `${window.location.protocol}//${window.location.hostname}:8000`;
+        }
+        return window.location.origin;
+      }
+
+      const API_BASE = resolveApiBase();
 
       const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
       const lerp = (a, b, t) => a + (b - a) * t;
@@ -497,122 +1340,6 @@
         return { r: 255, g: 23, b: 68 };
       }
 
-      const HK_VIEWPOINTS = [
-        {
-          tag: "01 · 理性算账派",
-          conclusion: "短期回本周期超4年，性价比偏低",
-          premise: "成立前提：仅看短期起薪，且回内地普通私企",
-        },
-        {
-          tag: "02 · 湾区跳板派",
-          conclusion: "留港身份与外资跳板具备显著长期溢价",
-          premise: "成立前提：目标是留港拿身份或进外资/大厂",
-        },
-        {
-          tag: "03 · 体验与视野派",
-          conclusion: "一年制时间成本极低，快速完成学历跃迁",
-          premise: "成立前提：家庭预算充足，看重一年制时间成本",
-        },
-        {
-          tag: "04 · 行业劝退派",
-          conclusion: "学历贬值叠加秋招内卷，裸辞读硕风险高",
-          premise: "成立前提：无实习经历且只想回内地普通私企",
-        },
-      ];
-
-      const AI_VIEWPOINTS = [
-        {
-          tag: "01 · 效率替代派",
-          conclusion: "CRUD 与样板代码将被快速自动化压缩",
-          premise: "成立前提：岗位仅停留在需求翻译与常规接口拼装",
-        },
-        {
-          tag: "02 · 协作放大派",
-          conclusion: "AI 是资深者的杠杆，而非初级工程师的起点",
-          premise: "成立前提：能主动承担调试、边界审查与上下文拆解",
-        },
-        {
-          tag: "03 · 工程护城河派",
-          conclusion: "复杂业务状态与线上排障仍强依赖人脑建模",
-          premise: "成立前提：深入系统架构、业务理解与跨团队权衡",
-        },
-        {
-          tag: "04 · 校招收缩派",
-          conclusion: "入门门槛陡升，纯培训转码窗口已基本关闭",
-          premise: "成立前提：缺乏工程项目沉淀且只刷八股文求职",
-        },
-      ];
-
-      const CAREER_VIEWPOINTS = [
-        {
-          tag: "01 · 理性算账派",
-          conclusion: "离开高薪现金流后，二次试错容错率急剧收窄",
-          premise: "成立前提：背负大额房贷且缺乏副业与被动现金流",
-        },
-        {
-          tag: "02 · 降维复用派",
-          conclusion: "将大厂方法论与供应链资源向垂直行业迁移",
-          premise: "成立前提：拥有可复用的 B 端资源、技术壁垒或管理半径",
-        },
-        {
-          tag: "03 · 轻资产独立派",
-          conclusion: "用个人 IP、咨询或微型 SaaS 换取时间主权",
-          premise: "成立前提：具备独立交付闭环，能接受前两年收入波动",
-        },
-        {
-          tag: "04 · 盲目创业劝退派",
-          conclusion: "把大厂平台红利误当个人能力，重资产创业多成炮灰",
-          premise: "成立前提：未经过市场冷启动验证便动用家庭核心储蓄",
-        },
-      ];
-
-      const GENERAL_VIEWPOINTS = [
-        {
-          tag: "01 · 理性算账派",
-          conclusion: "短期可量化回报有限，需谨慎评估沉没成本",
-          premise: "成立前提：以确定性收益与短期回本为核心标尺",
-        },
-        {
-          tag: "02 · 长期跃迁派",
-          conclusion: "稀缺平台与圈层杠杆将在中长期释放复利",
-          premise: "成立前提：能主动把握窗口期并完成能力迁移",
-        },
-        {
-          tag: "03 · 体验与视野派",
-          conclusion: "试错时间成本低，能换取关键人生视野与缓冲",
-          premise: "成立前提：个人与家庭容错空间充足，不急于变现",
-        },
-        {
-          tag: "04 · 风险劝退派",
-          conclusion: "供需失衡与同质化竞争下，盲目入场试错代价大",
-          premise: "成立前提：缺乏明确落地路径且外部环境处于下行周期",
-        },
-      ];
-
-      function updateViewpointTexts(question) {
-        const q = (question || "").trim();
-        let set = GENERAL_VIEWPOINTS;
-        if (
-          q === "" ||
-          q.includes("香港") ||
-          q.includes("硕士") ||
-          q.includes("读研") ||
-          q.includes("留学")
-        ) {
-          set = HK_VIEWPOINTS;
-        } else if (q.includes("AI") || q.includes("程序员") || q.includes("代码")) {
-          set = AI_VIEWPOINTS;
-        } else if (q.includes("35") || q.includes("大厂") || q.includes("出路")) {
-          set = CAREER_VIEWPOINTS;
-        }
-        for (let i = 0; i < 4; i++) {
-          const el = viewpointEls[i];
-          el.querySelector(".viewpoint-tag").textContent = set[i].tag;
-          el.querySelector(".viewpoint-conclusion").textContent = set[i].conclusion;
-          el.querySelector(".viewpoint-premise").textContent = set[i].premise;
-        }
-      }
-
       // Raw Zhihu discussion fragments emitted solely as the optical shockwave surge
       const WAVE_FRAGMENTS = [
         "谢邀",
@@ -678,13 +1405,28 @@
         incidentProgress: 0,
         interiorProgress: 0,
         hitTriggered: false,
-        pendingQuestion: null,
+        pendingRequest: null,
+        selectedMode: "test",
+        activeMode: "test",
+        analysis: null,
+        activeCount: 0,
+        requestPending: false,
+        analysisReady: false,
+        lastRequestedQuestion: "",
+        lastRequestedMode: "test",
+        lastChallenge: "",
+        roundtablePending: false,
+        activeDrawerTab: "map",
+        highlightedViewpoint: -1,
         waveSpawnedCount: 0,
         particles: [],
         tyndallMotes: [],
         lastTelemetryTime: 0,
         lastTime: performance.now(),
       };
+
+      let analyzeController = null;
+      let roundtableController = null;
 
       function initTyndallMotes() {
         state.tyndallMotes = [];
@@ -1497,12 +2239,12 @@
       }
 
       function renderSpectralBeamsAndLeaders(nowSec, globalLightFade) {
-        if (globalLightFade <= 0.002) return;
+        if (globalLightFade <= 0.002 || state.activeCount <= 0) return;
         if (state.phase !== "REFRACT" && state.phase !== "SETTLED" && state.phase !== "EXTINGUISH") {
           return;
         }
 
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < state.activeCount; i++) {
           const b = BEAMS[i];
           if (b.progress <= 0.002) continue;
 
@@ -1714,13 +2456,13 @@
       }
 
       function updateHoverFromCanvas() {
-        if (state.phase !== "REFRACT" && state.phase !== "SETTLED") {
+        if ((state.phase !== "REFRACT" && state.phase !== "SETTLED") || state.activeCount <= 0) {
           state.hoveredByCanvas = -1;
           return;
         }
         let best = -1;
         let bestDist = 22;
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < state.activeCount; i++) {
           const b = BEAMS[i];
           if (b.progress < 0.78) continue;
           const d = distToSegment(
@@ -1739,16 +2481,796 @@
         state.hoveredByCanvas = best;
       }
 
-      function startPropagationNow(question) {
-        updateViewpointTexts(question);
+      function clearElement(el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
 
+      function setModeBadge(mode, isError = false, isLimited = false) {
+        state.activeMode = mode;
+        activeModeBadgeEl.textContent = MODE_LABELS[mode] || mode;
+        activeModeBadgeEl.classList.toggle("is-error", isError);
+        activeModeBadgeEl.classList.toggle("is-limited", isLimited && !isError);
+      }
+
+      function setStreamStage(text) {
+        streamStageTextEl.textContent = text;
+      }
+
+      function hideAnalyzeError() {
+        clearElement(streamErrorBoxEl);
+        streamErrorBoxEl.hidden = true;
+      }
+
+      function showAnalyzeError(message, code, retryable) {
+        clearElement(streamErrorBoxEl);
+        const msgEl = document.createElement("div");
+        msgEl.textContent = code ? `[${code}] ${message}` : message;
+        streamErrorBoxEl.appendChild(msgEl);
+
+        const actionsEl = document.createElement("div");
+        actionsEl.className = "stream-error-actions";
+
+        if (retryable || !code) {
+          const retryBtn = document.createElement("button");
+          retryBtn.type = "button";
+          retryBtn.className = "inline-action-btn";
+          retryBtn.textContent = "重试当前请求";
+          retryBtn.addEventListener("click", () => {
+            triggerRefraction(state.lastRequestedQuestion || questionInputEl.value, state.lastRequestedMode);
+          });
+          actionsEl.appendChild(retryBtn);
+        }
+
+        if (
+          code === "SOURCE_UNAVAILABLE" ||
+          code === "MODEL_UNAVAILABLE" ||
+          code === "DEMO_TOPIC_NOT_FOUND" ||
+          code === "INSUFFICIENT_EVIDENCE"
+        ) {
+          const fallbackBtn = document.createElement("button");
+          fallbackBtn.type = "button";
+          fallbackBtn.className = "inline-action-btn";
+          fallbackBtn.textContent = "改用人工测试题";
+          fallbackBtn.addEventListener("click", () => {
+            selectMode("test");
+            const fallbackTopic =
+              code === "DEMO_TOPIC_NOT_FOUND" ? "AI 会取代初级程序员吗？" : (state.lastRequestedQuestion || "AI 会取代初级程序员吗？");
+            triggerRefraction(fallbackTopic, "test");
+          });
+          actionsEl.appendChild(fallbackBtn);
+        }
+
+        if (actionsEl.childNodes.length > 0) {
+          streamErrorBoxEl.appendChild(actionsEl);
+        }
+        streamErrorBoxEl.hidden = false;
+      }
+
+      function selectMode(mode) {
+        state.selectedMode = mode;
+        for (const btn of modeBtns) {
+          btn.classList.toggle("is-selected", btn.dataset.mode === mode);
+        }
+        if (!state.requestPending && !state.analysis) {
+          setModeBadge(mode);
+        }
+      }
+
+      function applyViewpointSlots(analysis) {
+        const viewpoints = Array.isArray(analysis.viewpoints) ? analysis.viewpoints.slice(0, 4) : [];
+        state.activeCount = viewpoints.length;
+
+        const yLayout = TARGET_Y_LAYOUTS[state.activeCount] || TARGET_Y_LAYOUTS[4];
+        for (let i = 0; i < 4; i++) {
+          const el = viewpointEls[i];
+          if (i < state.activeCount) {
+            const vp = viewpoints[i];
+            BEAMS[i].targetYRatio = yLayout[i];
+            el.classList.remove("is-empty");
+            el.querySelector(".viewpoint-tag").textContent = `0${i + 1} · ${vp.label}`;
+            el.querySelector(".viewpoint-conclusion").textContent = vp.conclusion;
+            const firstPremise = Array.isArray(vp.premises) && vp.premises.length > 0 ? vp.premises[0] : "";
+            el.querySelector(".viewpoint-premise").textContent = firstPremise ? `成立前提：${firstPremise}` : "";
+          } else {
+            el.classList.add("is-empty");
+            el.classList.remove("is-visible", "is-active", "is-dimmed", "is-extinguishing");
+            el.querySelector(".viewpoint-tag").textContent = "";
+            el.querySelector(".viewpoint-conclusion").textContent = "";
+            el.querySelector(".viewpoint-premise").textContent = "";
+            BEAMS[i].progress = 0;
+            BEAMS[i].labelProgress = 0;
+          }
+        }
+      }
+
+      function formatCapturedAt(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        return d.toISOString().replace("T", " ").slice(0, 19) + " UTC";
+      }
+
+      function isSafeHttpsUrl(url) {
+        if (typeof url !== "string" || !url) return false;
+        try {
+          const parsed = new URL(url);
+          return parsed.protocol === "https:";
+        } catch {
+          return false;
+        }
+      }
+
+      function renderDrawerForAnalysis(analysis) {
+        drawerQuestionEl.textContent = analysis.question;
+        clearElement(drawerMetaEl);
+
+        const modePill = document.createElement("span");
+        modePill.className = "status-pill";
+        modePill.textContent = MODE_LABELS[analysis.mode] || analysis.mode;
+        drawerMetaEl.appendChild(modePill);
+
+        const evPill = document.createElement("span");
+        evPill.className = "status-pill" + (analysis.evidence_status === "limited" ? " is-limited" : "");
+        evPill.textContent =
+          analysis.evidence_status === "sufficient"
+            ? "证据状态：达到展示门槛"
+            : "证据状态：材料有限";
+        drawerMetaEl.appendChild(evPill);
+
+        const timeSpan = document.createElement("span");
+        timeSpan.textContent = formatCapturedAt(analysis.captured_at);
+        drawerMetaEl.appendChild(timeSpan);
+
+        // 1. 2D Coordinate Map (strictly plot only viewpoints with non-null finite x and y)
+        const { axes, viewpoints, sources } = analysis;
+        axisYHighEl.textContent = `${axes.y.label} · 高：${axes.y.high_label}`;
+        axisYLowEl.textContent = `${axes.y.label} · 低：${axes.y.low_label}`;
+        axisXLowEl.textContent = axes.x.low_label;
+        axisXHighEl.textContent = axes.x.high_label;
+        axisNamesEl.textContent = `X：${axes.x.label}`;
+
+        clearElement(coordPlotEl);
+        const unplacedLabels = [];
+        for (let i = 0; i < viewpoints.length; i++) {
+          const vp = viewpoints[i];
+          const hasCoords =
+            typeof vp.x === "number" &&
+            typeof vp.y === "number" &&
+            Number.isFinite(vp.x) &&
+            Number.isFinite(vp.y);
+
+          if (!hasCoords) {
+            unplacedLabels.push(`0${i + 1} ${vp.label}`);
+            continue;
+          }
+
+          const leftPct = clamp(((vp.x + 1) / 2) * 84 + 8, 8, 92);
+          const topPct = clamp(((1 - vp.y) / 2) * 80 + 10, 10, 90);
+          const ptBtn = document.createElement("button");
+          ptBtn.type = "button";
+          ptBtn.className = "coord-point";
+          ptBtn.style.left = `${leftPct}%`;
+          ptBtn.style.top = `${topPct}%`;
+          ptBtn.style.setProperty("--pt-color", BEAM_COLORS[i % BEAM_COLORS.length]);
+          ptBtn.title = `${vp.label} (${vp.x.toFixed(2)}, ${vp.y.toFixed(2)})`;
+
+          const dot = document.createElement("span");
+          dot.className = "coord-dot";
+          const label = document.createElement("span");
+          label.className = "coord-point-label";
+          label.textContent = `0${i + 1} ${vp.label}`;
+          ptBtn.appendChild(dot);
+          ptBtn.appendChild(label);
+
+          ptBtn.addEventListener("pointerenter", () => {
+            state.hoveredByDom = i;
+          });
+          ptBtn.addEventListener("pointerleave", () => {
+            if (state.hoveredByDom === i) state.hoveredByDom = -1;
+          });
+          ptBtn.addEventListener("click", () => {
+            highlightDetailCard(i);
+          });
+
+          coordPlotEl.appendChild(ptBtn);
+        }
+
+        if (viewpoints.length === 0) {
+          const emptyPlot = document.createElement("div");
+          emptyPlot.className = "empty-hint";
+          emptyPlot.style.textAlign = "center";
+          emptyPlot.style.paddingTop = "78px";
+          emptyPlot.textContent = "本次分析未形成有依据的观点";
+          coordPlotEl.appendChild(emptyPlot);
+        }
+
+        if (unplacedLabels.length > 0) {
+          coordUnplacedEl.textContent = `未定位观点（坐标为空，未绘制）：${unplacedLabels.join("、")}`;
+          coordUnplacedEl.hidden = false;
+        } else {
+          coordUnplacedEl.textContent = "";
+          coordUnplacedEl.hidden = true;
+        }
+
+        // 2. Viewpoint detail cards (premises, blind_spots, cited source_ids)
+        viewpointsDetailCaptionEl.textContent = `观点与盲区（${viewpoints.length} 项）`;
+        clearElement(viewpointsDetailListEl);
+        const sourceById = new Map(sources.map((s) => [s.id, s]));
+
+        if (viewpoints.length === 0) {
+          const hint = document.createElement("div");
+          hint.className = "empty-hint";
+          hint.textContent = "当前没有满足引用约束的观点列表，可查看来源列表或调整议题。";
+          viewpointsDetailListEl.appendChild(hint);
+        } else {
+          for (let i = 0; i < viewpoints.length; i++) {
+            const vp = viewpoints[i];
+            const card = document.createElement("article");
+            card.className = "detail-card";
+            card.dataset.vpIndex = String(i);
+            card.style.setProperty("--vp-color", BEAM_COLORS[i % BEAM_COLORS.length]);
+
+            const tag = document.createElement("div");
+            tag.className = "detail-tag";
+            tag.textContent = `0${i + 1} · ${vp.label}`;
+
+            const conclusion = document.createElement("div");
+            conclusion.className = "detail-conclusion";
+            conclusion.textContent = vp.conclusion;
+
+            const premisesEl = document.createElement("div");
+            premisesEl.className = "detail-sub";
+            premisesEl.textContent = `前提：${vp.premises.join("；")}`;
+
+            const blindEl = document.createElement("div");
+            blindEl.className = "detail-sub";
+            blindEl.textContent = `盲区：${vp.blind_spots.join("；")}`;
+
+            const coordStr =
+              typeof vp.x === "number" && typeof vp.y === "number"
+                ? `(${vp.x.toFixed(2)}, ${vp.y.toFixed(2)})`
+                : "未定位";
+            const refsText = vp.source_ids
+              .map((sid) => {
+                const s = sourceById.get(sid);
+                return s ? `[${sid}] ${s.title}` : `[${sid}]`;
+              })
+              .join(" · ");
+            const meta = document.createElement("div");
+            meta.className = "detail-meta";
+            meta.textContent = `坐标 ${coordStr} · 引用 ${refsText}`;
+
+            card.appendChild(tag);
+            card.appendChild(conclusion);
+            card.appendChild(premisesEl);
+            card.appendChild(blindEl);
+            card.appendChild(meta);
+
+            card.addEventListener("pointerenter", () => {
+              state.hoveredByDom = i;
+            });
+            card.addEventListener("pointerleave", () => {
+              if (state.hoveredByDom === i) state.hoveredByDom = -1;
+            });
+
+            viewpointsDetailListEl.appendChild(card);
+          }
+        }
+
+        // 3. Sources list (strictly NO hyperlink when url is null)
+        sourcesCaptionEl.textContent = `引用来源（${sources.length} 条）`;
+        clearElement(sourcesListEl);
+        if (sources.length === 0) {
+          const hint = document.createElement("div");
+          hint.className = "empty-hint";
+          hint.textContent = "暂无来源记录。";
+          sourcesListEl.appendChild(hint);
+        } else {
+          for (const src of sources) {
+            const card = document.createElement("article");
+            card.className = "source-card";
+
+            const head = document.createElement("div");
+            head.className = "source-header";
+            const idEl = document.createElement("span");
+            idEl.className = "source-id";
+            idEl.textContent = `[${src.id}]`;
+            head.appendChild(idEl);
+
+            if (isSafeHttpsUrl(src.url)) {
+              const link = document.createElement("a");
+              link.className = "source-link";
+              link.href = src.url;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = src.title;
+              head.appendChild(link);
+            } else {
+              const titleEl = document.createElement("span");
+              titleEl.className = "source-title";
+              titleEl.textContent = src.title;
+              head.appendChild(titleEl);
+            }
+
+            const excerptEl = document.createElement("div");
+            excerptEl.className = "source-excerpt";
+            excerptEl.textContent = src.excerpt;
+
+            const provEl = document.createElement("div");
+            provEl.className = "source-provenance";
+            provEl.textContent = isSafeHttpsUrl(src.url)
+              ? src.url
+              : "人工测试材料 · 无外部来源链接";
+
+            card.appendChild(head);
+            card.appendChild(excerptEl);
+            card.appendChild(provEl);
+            sourcesListEl.appendChild(card);
+          }
+        }
+
+        // 4. Reset & prime roundtable panel for this analysis snapshot
+        resetRoundtablePanel(analysis);
+
+        openEvidenceBtn.disabled = false;
+        openEvidenceBtn.textContent = `坐标与证据 · ${viewpoints.length} 观点 / ${sources.length} 来源`;
+        openRoundtableBtn.disabled = viewpoints.length === 0;
+        openRoundtableBtn.textContent =
+          viewpoints.length === 0 ? "模拟圆桌（无观点）" : "模拟圆桌";
+      }
+
+      function highlightDetailCard(index) {
+        state.highlightedViewpoint = index;
+        const cards = viewpointsDetailListEl.querySelectorAll(".detail-card");
+        cards.forEach((card) => {
+          const match = Number(card.dataset.vpIndex) === index;
+          card.classList.toggle("is-highlighted", match);
+          if (match) {
+            card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      }
+
+      function setDrawerTab(tabName) {
+        state.activeDrawerTab = tabName;
+        for (const tab of drawerTabs) {
+          const active = tab.dataset.tab === tabName;
+          tab.classList.toggle("is-active", active);
+          tab.setAttribute("aria-selected", active ? "true" : "false");
+        }
+        for (const [key, panel] of Object.entries(drawerPanels)) {
+          panel.hidden = key !== tabName;
+        }
+        openEvidenceBtn.classList.toggle(
+          "is-active",
+          drawerEl.classList.contains("is-open") && tabName !== "roundtable"
+        );
+        openRoundtableBtn.classList.toggle(
+          "is-active",
+          drawerEl.classList.contains("is-open") && tabName === "roundtable"
+        );
+      }
+
+      function openDrawer(tabName = "map", focusIndex = -1) {
+        if (!state.analysis) return;
+        drawerEl.classList.add("is-open");
+        setDrawerTab(tabName);
+        if (focusIndex >= 0 && tabName === "map") {
+          highlightDetailCard(focusIndex);
+        }
+      }
+
+      function closeDrawer() {
+        drawerEl.classList.remove("is-open");
+        openEvidenceBtn.classList.remove("is-active");
+        openRoundtableBtn.classList.remove("is-active");
+      }
+
+      function getChallengeSuggestions(analysis) {
+        const q = analysis.question || "";
+        if (q.includes("香港") || q.includes("硕士")) {
+          return [
+            "如果家庭储备可以完全覆盖学费和一年生活费呢？",
+            "如果目标岗位已经明确只看项目作品不看学历呢？",
+          ];
+        }
+        if (q.includes("AI") || q.includes("程序员")) {
+          return [
+            "如果公司仍需要持续从内部培养未来的维护者呢？",
+            "如果 AI 生成代码引发的线上故障责任由团队承担呢？",
+          ];
+        }
+        if (q.includes("35") || q.includes("大厂")) {
+          return [
+            "如果先在职用业余时间跑通两笔付费咨询呢？",
+            "如果家庭现金流只能承受六个月无稳定收入呢？",
+          ];
+        }
+        return [
+          "如果最核心的前提在半年内失效会怎样？",
+          "如果把评估周期拉长到三年以上呢？",
+        ];
+      }
+
+      function resetRoundtablePanel(analysis) {
+        if (roundtableController) {
+          roundtableController.abort();
+          roundtableController = null;
+        }
+        state.roundtablePending = false;
+        clearElement(roundtableListEl);
+        clearElement(roundtableSummaryEl);
+        roundtableSummaryEl.hidden = true;
+        clearElement(roundtableErrorBoxEl);
+        roundtableErrorBoxEl.hidden = true;
+
+        clearElement(roundtableSuggestionsEl);
+        const suggestions = getChallengeSuggestions(analysis);
+        for (const text of suggestions) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "roundtable-chip";
+          chip.textContent = text;
+          chip.addEventListener("click", () => {
+            roundtableInputEl.value = text;
+            runRoundtable(text);
+          });
+          roundtableSuggestionsEl.appendChild(chip);
+        }
+
+        const hasViews = analysis.viewpoints.length > 0;
+        roundtableInputEl.disabled = !hasViews;
+        roundtableSubmitBtn.disabled = !hasViews;
+        roundtableStatusEl.textContent = hasViews
+          ? "快照有效 15 分钟 · 输入条件开始三角色推演"
+          : "空观点快照无法发起圆桌推演";
+      }
+
+      function showRoundtableError(message, code, retryable) {
+        clearElement(roundtableErrorBoxEl);
+        const msgEl = document.createElement("div");
+        msgEl.textContent = code ? `[${code}] ${message}` : message;
+        roundtableErrorBoxEl.appendChild(msgEl);
+
+        const actionsEl = document.createElement("div");
+        actionsEl.className = "stream-error-actions";
+
+        if (code === "ANALYSIS_NOT_FOUND") {
+          const reanalyzeBtn = document.createElement("button");
+          reanalyzeBtn.type = "button";
+          reanalyzeBtn.className = "inline-action-btn";
+          reanalyzeBtn.textContent = "重新分析该议题";
+          reanalyzeBtn.addEventListener("click", () => {
+            triggerRefraction(state.analysis?.question || questionInputEl.value, state.analysis?.mode || state.selectedMode);
+          });
+          actionsEl.appendChild(reanalyzeBtn);
+        } else if (retryable || !code) {
+          const retryBtn = document.createElement("button");
+          retryBtn.type = "button";
+          retryBtn.className = "inline-action-btn";
+          retryBtn.textContent = "重试圆桌推演";
+          retryBtn.addEventListener("click", () => {
+            runRoundtable(state.lastChallenge || roundtableInputEl.value);
+          });
+          actionsEl.appendChild(retryBtn);
+        }
+
+        if (actionsEl.childNodes.length > 0) {
+          roundtableErrorBoxEl.appendChild(actionsEl);
+        }
+        roundtableErrorBoxEl.hidden = false;
+      }
+
+      function appendSpeakerFrame(speaker, analysis) {
+        const vpIndex = analysis.viewpoints.findIndex((v) => v.id === speaker.viewpoint_id);
+        const vp = vpIndex >= 0 ? analysis.viewpoints[vpIndex] : null;
+        const sourceById = new Map(analysis.sources.map((s) => [s.id, s]));
+
+        const card = document.createElement("article");
+        card.className = "speaker-card";
+        if (vpIndex >= 0) {
+          card.style.borderLeft = `2px solid ${BEAM_COLORS[vpIndex % BEAM_COLORS.length]}`;
+        }
+
+        const head = document.createElement("div");
+        head.className = "speaker-head";
+        const nameEl = document.createElement("div");
+        nameEl.className = "speaker-name";
+        nameEl.textContent = speaker.display_name;
+
+        const basisEl = document.createElement("span");
+        basisEl.className = "speaker-basis";
+        if (speaker.basis === "source" && speaker.source_ids.length > 0) {
+          const citedTitles = speaker.source_ids
+            .map((sid) => {
+              const s = sourceById.get(sid);
+              return s ? `[${sid}] ${s.title}` : `[${sid}]`;
+            })
+            .join("、");
+          basisEl.textContent = `依据来源：${citedTitles}`;
+        } else {
+          basisEl.textContent = speaker.basis;
+        }
+
+        head.appendChild(nameEl);
+        head.appendChild(basisEl);
+
+        const premiseEl = document.createElement("div");
+        premiseEl.className = "speaker-premise";
+        const targetLabel = vp ? `回应 0${vpIndex + 1} · ${vp.label} ｜ ` : "";
+        premiseEl.textContent = `${targetLabel}前提原文：「${speaker.premise}」`;
+
+        const textEl = document.createElement("div");
+        textEl.className = "speaker-text";
+        textEl.textContent = speaker.text;
+
+        card.appendChild(head);
+        card.appendChild(premiseEl);
+        card.appendChild(textEl);
+        roundtableListEl.appendChild(card);
+      }
+
+      function renderRoundtableSummary(summary) {
+        clearElement(roundtableSummaryEl);
+        const card = document.createElement("div");
+        card.className = "summary-card";
+
+        const title = document.createElement("div");
+        title.className = "summary-title";
+        title.textContent = "圆桌收敛总结";
+
+        const takeaway = document.createElement("div");
+        takeaway.className = "summary-text";
+        takeaway.textContent = summary.revised_takeaway;
+
+        const listCaption = document.createElement("div");
+        listCaption.className = "detail-meta";
+        listCaption.textContent = "被挑战的前提：";
+
+        const list = document.createElement("ul");
+        list.className = "summary-list";
+        for (const item of summary.assumptions_challenged) {
+          const li = document.createElement("li");
+          li.textContent = item;
+          list.appendChild(li);
+        }
+
+        const nextQ = document.createElement("div");
+        nextQ.className = "detail-sub";
+        nextQ.textContent = `下一步可检验的问题：${summary.next_question}`;
+
+        card.appendChild(title);
+        card.appendChild(takeaway);
+        card.appendChild(listCaption);
+        card.appendChild(list);
+        card.appendChild(nextQ);
+
+        roundtableSummaryEl.appendChild(card);
+        roundtableSummaryEl.hidden = false;
+      }
+
+      async function runRoundtable(rawChallenge) {
+        const analysis = state.analysis;
+        if (!analysis || !analysis.analysis_id || analysis.viewpoints.length === 0) {
+          return;
+        }
+        const challenge = (rawChallenge ?? roundtableInputEl.value).trim();
+        if (challenge.length < 4 || challenge.length > 240) {
+          showRoundtableError("挑战条件需为 4–240 个字符。", "INVALID_INPUT", false);
+          return;
+        }
+
+        if (roundtableController) roundtableController.abort();
+        const controller = new AbortController();
+        roundtableController = controller;
+        state.lastChallenge = challenge;
+        state.roundtablePending = true;
+
+        clearElement(roundtableErrorBoxEl);
+        roundtableErrorBoxEl.hidden = true;
+        clearElement(roundtableListEl);
+        clearElement(roundtableSummaryEl);
+        roundtableSummaryEl.hidden = true;
+        roundtableSubmitBtn.disabled = true;
+        roundtableStatusEl.textContent = "连接圆桌流…";
+
+        let streamError = null;
+        let receivedDone = false;
+
+        try {
+          for await (const { event, data } of events(
+            API_BASE,
+            "/api/roundtable",
+            { analysis_id: analysis.analysis_id, challenge },
+            controller.signal
+          )) {
+            if (controller.signal.aborted) return;
+
+            if (event === "status") {
+              const modeLabel = MODE_LABELS[data.mode] || data.mode;
+              roundtableStatusEl.textContent = `${modeLabel} · ${STAGE_LABELS[data.stage] || data.stage}`;
+            } else if (event === "speaker") {
+              appendSpeakerFrame(data, analysis);
+              roundtableStatusEl.textContent = `已收到 ${roundtableListEl.children.length}/3 位观察员发言…`;
+            } else if (event === "summary") {
+              renderRoundtableSummary(data);
+            } else if (event === "error") {
+              streamError = data;
+              showRoundtableError(data.message, data.code, Boolean(data.retryable));
+            } else if (event === "done") {
+              receivedDone = true;
+              if (data.ok) {
+                roundtableStatusEl.textContent = "圆桌推演完成（AI 模拟三角色）";
+              } else {
+                roundtableStatusEl.textContent = "圆桌推演未完整结束（已保留已到达发言）";
+                if (!streamError) {
+                  showRoundtableError("圆桌推演未完成，请重试。", "INTERNAL_ERROR", true);
+                }
+              }
+            }
+          }
+          if (!receivedDone && !controller.signal.aborted) {
+            showRoundtableError("连接已中断，请重试。", "", true);
+          }
+        } catch (err) {
+          if (err?.name === "AbortError" || controller.signal.aborted) return;
+          const code = err?.code || "";
+          const retryable = !code || code === "RATE_LIMITED" || code === "MODEL_TIMEOUT" || code === "INVALID_MODEL_OUTPUT" || code === "INTERNAL_ERROR";
+          const msg =
+            err?.message === "Failed to fetch"
+              ? `无法连接后端服务（${API_BASE}），请确认后端已启动。`
+              : err?.message || "连接已中断，请重试。";
+          roundtableStatusEl.textContent = "圆桌请求失败";
+          showRoundtableError(msg, code, retryable);
+        } finally {
+          if (roundtableController === controller) {
+            roundtableController = null;
+            state.roundtablePending = false;
+            roundtableSubmitBtn.disabled = !(state.analysis && state.analysis.viewpoints.length > 0);
+          }
+        }
+      }
+
+      function restoreOpticalToPreviousAnalysis() {
+        if (state.analysis && state.activeCount > 0) {
+          state.phase = "SETTLED";
+          state.seqTime = 2.0;
+          state.incidentProgress = 1;
+          state.interiorProgress = 1;
+          state.globalLightFade = 1;
+          for (let i = 0; i < state.activeCount; i++) {
+            BEAMS[i].progress = 1;
+            BEAMS[i].labelProgress = 1;
+            viewpointEls[i].classList.remove("is-extinguishing");
+          }
+        } else {
+          state.phase = "IDLE";
+          state.seqTime = 0;
+          state.incidentProgress = 0;
+          state.interiorProgress = 0;
+          state.globalLightFade = 0;
+          for (let i = 0; i < 4; i++) {
+            BEAMS[i].progress = 0;
+            BEAMS[i].labelProgress = 0;
+            viewpointEls[i].classList.remove("is-visible", "is-active", "is-dimmed", "is-extinguishing");
+          }
+        }
+      }
+
+      async function runAnalyzeStream(question, mode) {
+        if (analyzeController) analyzeController.abort();
+        if (roundtableController) {
+          roundtableController.abort();
+          roundtableController = null;
+          state.roundtablePending = false;
+        }
+
+        const controller = new AbortController();
+        analyzeController = controller;
+        state.requestPending = true;
+        state.analysisReady = false;
+        state.lastRequestedQuestion = question;
+        state.lastRequestedMode = mode;
+
+        hideAnalyzeError();
+        setModeBadge(mode);
+        setStreamStage("正在连接后端流…");
+
+        let streamError = null;
+        let receivedAnalysis = false;
+        let receivedDone = false;
+
+        try {
+          for await (const { event, data } of events(
+            API_BASE,
+            "/api/analyze",
+            { question, mode },
+            controller.signal
+          )) {
+            if (controller.signal.aborted) return;
+
+            if (event === "status") {
+              setModeBadge(data.mode);
+              setStreamStage(STAGE_LABELS[data.stage] || data.stage);
+            } else if (event === "analysis") {
+              receivedAnalysis = true;
+              state.analysis = data;
+              applyViewpointSlots(data);
+              renderDrawerForAnalysis(data);
+              questionInputEl.value = data.question;
+              for (const btn of presetTopicBtns) {
+                btn.classList.toggle("is-current", (btn.dataset.q || "") === data.question);
+              }
+              setModeBadge(data.mode, false, data.evidence_status === "limited");
+              state.analysisReady = true;
+              state.requestPending = false;
+              const evText = data.evidence_status === "sufficient" ? "达到展示门槛" : "材料有限";
+              setStreamStage(
+                data.viewpoints.length > 0
+                  ? `${data.viewpoints.length} 个观点 · ${data.sources.length} 条来源 · ${evText}`
+                  : `0 个有依据观点 · ${data.sources.length} 条来源 · ${evText}`
+              );
+            } else if (event === "error") {
+              streamError = data;
+              state.requestPending = false;
+              setModeBadge(state.activeMode, true);
+              setStreamStage("分析未完成");
+              showAnalyzeError(data.message, data.code, Boolean(data.retryable));
+              if (!receivedAnalysis) {
+                restoreOpticalToPreviousAnalysis();
+              }
+            } else if (event === "done") {
+              receivedDone = true;
+              state.requestPending = false;
+              if (!data.ok && !streamError) {
+                setModeBadge(state.activeMode, true);
+                setStreamStage("分析未完成");
+                showAnalyzeError("分析流未成功结束，请重试。", "INTERNAL_ERROR", true);
+                if (!receivedAnalysis) {
+                  restoreOpticalToPreviousAnalysis();
+                }
+              }
+            }
+          }
+          if (!receivedDone && !controller.signal.aborted) {
+            state.requestPending = false;
+            setModeBadge(state.activeMode, true);
+            setStreamStage("连接中断");
+            showAnalyzeError("连接已中断，请重试。", "", true);
+            if (!receivedAnalysis) {
+              restoreOpticalToPreviousAnalysis();
+            }
+          }
+        } catch (err) {
+          if (err?.name === "AbortError" || controller.signal.aborted) return;
+          state.requestPending = false;
+          const code = err?.code || "";
+          const retryable = !code || code === "RATE_LIMITED" || code === "MODEL_TIMEOUT" || code === "INVALID_MODEL_OUTPUT" || code === "INTERNAL_ERROR";
+          const msg =
+            err?.message === "Failed to fetch"
+              ? `无法连接后端服务（${API_BASE}），请确认后端已启动。`
+              : err?.message || "连接已中断，请重试。";
+          setModeBadge(mode, true);
+          setStreamStage("请求失败");
+          showAnalyzeError(msg, code, retryable);
+          if (!receivedAnalysis) {
+            restoreOpticalToPreviousAnalysis();
+          }
+        } finally {
+          if (analyzeController === controller) {
+            analyzeController = null;
+          }
+        }
+      }
+
+      function startPropagationNow() {
         state.phase = "INCIDENT";
         state.seqTime = 0;
         state.incidentProgress = 0;
         state.interiorProgress = 0;
         state.globalLightFade = 1;
         state.hitTriggered = false;
-        state.pendingQuestion = null;
+        state.pendingRequest = null;
         state.waveSpawnedCount = 0;
         state.particles = [];
         state.keystrokeImpulse = 1.0;
@@ -1765,18 +3287,32 @@
         }
       }
 
-      function triggerRefraction(customQuestion) {
+      function triggerRefraction(customQuestion, customMode) {
         if (typeof customQuestion === "string") {
           questionInputEl.value = customQuestion;
         }
-        const q = questionInputEl.value;
+        if (typeof customMode === "string") {
+          selectMode(customMode);
+        }
+        const q = questionInputEl.value.trim();
+        const mode = state.selectedMode;
 
-        if (state.phase === "IDLE") {
-          startPropagationNow(q);
+        if (q.length < 4 || q.length > 120) {
+          setModeBadge(mode, true);
+          setStreamStage("输入长度不符");
+          showAnalyzeError("问题长度需为 4–120 个字符。", "INVALID_INPUT", false);
           return;
         }
 
-        state.pendingQuestion = q;
+        // Launch streaming request immediately (aborts any prior in-flight stream)
+        runAnalyzeStream(q, mode);
+
+        if (state.phase === "IDLE") {
+          startPropagationNow();
+          return;
+        }
+
+        state.pendingRequest = { q, mode };
         state.extinguishTime = 0;
         state.extinguishStartFade = state.globalLightFade || 1;
         state.phase = "EXTINGUISH";
@@ -1798,10 +3334,19 @@
 
       for (let i = 0; i < 4; i++) {
         viewpointEls[i].addEventListener("pointerenter", () => {
-          state.hoveredByDom = i;
+          if (i < state.activeCount) state.hoveredByDom = i;
         });
         viewpointEls[i].addEventListener("pointerleave", () => {
           if (state.hoveredByDom === i) state.hoveredByDom = -1;
+        });
+        viewpointEls[i].addEventListener("click", () => {
+          if (i < state.activeCount) openDrawer("map", i);
+        });
+        viewpointEls[i].addEventListener("keydown", (e) => {
+          if ((e.key === "Enter" || e.key === " ") && i < state.activeCount) {
+            e.preventDefault();
+            openDrawer("map", i);
+          }
         });
       }
 
@@ -1831,7 +3376,6 @@
         }
       });
 
-      const presetTopicBtns = Array.from(document.querySelectorAll(".preset-btn"));
       for (let i = 0; i < presetTopicBtns.length; i++) {
         presetTopicBtns[i].addEventListener("click", () => {
           const q = presetTopicBtns[i].dataset.q || presetTopicBtns[i].textContent;
@@ -1839,13 +3383,61 @@
         });
       }
 
+      for (const btn of modeBtns) {
+        btn.addEventListener("click", () => {
+          selectMode(btn.dataset.mode);
+        });
+      }
+
+      openEvidenceBtn.addEventListener("click", () => {
+        if (drawerEl.classList.contains("is-open") && state.activeDrawerTab !== "roundtable") {
+          closeDrawer();
+        } else {
+          openDrawer("map");
+        }
+      });
+
+      openRoundtableBtn.addEventListener("click", () => {
+        if (drawerEl.classList.contains("is-open") && state.activeDrawerTab === "roundtable") {
+          closeDrawer();
+        } else {
+          openDrawer("roundtable");
+        }
+      });
+
+      drawerCloseBtn.addEventListener("click", closeDrawer);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && drawerEl.classList.contains("is-open")) {
+          closeDrawer();
+        }
+      });
+
+      for (const tab of drawerTabs) {
+        tab.addEventListener("click", () => {
+          setDrawerTab(tab.dataset.tab);
+        });
+      }
+
+      roundtableSubmitBtn.addEventListener("click", () => {
+        runRoundtable(roundtableInputEl.value);
+      });
+
+      roundtableInputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) {
+          e.preventDefault();
+          runRoundtable(roundtableInputEl.value);
+        }
+      });
+
       function tick(now) {
         const dt = Math.min((now - state.lastTime) / 1000, 0.05);
         state.lastTime = now;
         const nowSec = now * 0.001;
 
-        state.hoveredBeam =
+        const rawHover =
           state.hoveredByDom !== -1 ? state.hoveredByDom : state.hoveredByCanvas;
+        state.hoveredBeam = rawHover >= 0 && rawHover < state.activeCount ? rawHover : -1;
 
         // Typing energy charge
         state.keystrokeImpulse *= Math.exp(-4.8 * dt);
@@ -1864,8 +3456,9 @@
         const mouseYaw = normX * 0.54;
         const mousePitch = -normY * 0.38;
         const hoverYaw = state.hoveredBeam !== -1 ? 0.12 : 0;
+        const hoverCenter = Math.max(0, (state.activeCount - 1) * 0.5);
         const hoverPitch =
-          state.hoveredBeam !== -1 ? (state.hoveredBeam - 1.5) * -0.072 : 0;
+          state.hoveredBeam !== -1 ? (state.hoveredBeam - hoverCenter) * -0.072 : 0;
 
         state.recoilVel += (-18 * state.recoilYaw - 7.5 * state.recoilVel) * dt;
         state.recoilYaw += state.recoilVel * dt;
@@ -1886,7 +3479,7 @@
           BEAMS[i].focusWeight = lerp(BEAMS[i].focusWeight, targetFW, focusDamp);
         }
 
-        // Strict 4-stage propagation state machine
+        // Strict 4-stage propagation state machine synchronized with SSE analysis arrival
         let impactFlash = 0;
         let strobeFlash = 0;
 
@@ -1899,12 +3492,17 @@
           const tNorm = clamp(state.extinguishTime / 0.25, 0, 1);
           state.globalLightFade = state.extinguishStartFade * (1 - smoothstep(0, 1, tNorm));
           if (state.extinguishTime >= 0.25) {
-            startPropagationNow(
-              state.pendingQuestion !== null ? state.pendingQuestion : questionInputEl.value
-            );
+            if (state.requestPending || state.analysisReady) {
+              startPropagationNow();
+            } else {
+              restoreOpticalToPreviousAnalysis();
+            }
           }
         } else {
           state.seqTime += dt;
+          if (state.requestPending && state.seqTime >= 0.84) {
+            state.seqTime = 0.84;
+          }
           const st = state.seqTime;
           state.globalLightFade = 1;
 
@@ -1916,7 +3514,7 @@
               BEAMS[i].progress = 0;
               BEAMS[i].labelProgress = 0;
             }
-          } else if (st < 0.85) {
+          } else if (st < 0.85 || state.requestPending) {
             if (!state.hitTriggered) {
               state.hitTriggered = true;
               state.recoilVel = -0.85;
@@ -1924,7 +3522,8 @@
             state.phase = "INTERIOR";
             state.incidentProgress = 1;
             impactFlash = Math.exp(-(st - 0.40) * 6.5);
-            state.interiorProgress = smoothstep(0, 1, (st - 0.40) / 0.45);
+            const waitPulse = state.requestPending ? 0.92 + Math.sin(nowSec * 5.2) * 0.08 : 1;
+            state.interiorProgress = smoothstep(0, 1, (st - 0.40) / 0.45) * waitPulse;
             for (let i = 0; i < 4; i++) {
               BEAMS[i].progress = 0;
               BEAMS[i].labelProgress = 0;
@@ -1934,16 +3533,21 @@
             state.incidentProgress = 1;
             state.interiorProgress = 1;
             impactFlash = Math.exp(-(st - 0.40) * 6.5);
-            if (st < 1.15) {
+            if (st < 1.15 && state.activeCount > 0) {
               strobeFlash = Math.sin(((st - 0.85) / 0.30) * Math.PI) * 0.45;
             }
 
             for (let i = 0; i < 4; i++) {
-              const tStart = 0.85 + i * 0.045;
-              BEAMS[i].progress = easeOutQuart(clamp((st - tStart) / 0.68, 0, 1));
+              if (i < state.activeCount) {
+                const tStart = 0.85 + i * 0.045;
+                BEAMS[i].progress = easeOutQuart(clamp((st - tStart) / 0.68, 0, 1));
 
-              const tLabelStart = 1.35 + i * 0.10;
-              BEAMS[i].labelProgress = easeOutCubic(clamp((st - tLabelStart) / 0.32, 0, 1));
+                const tLabelStart = 1.35 + i * 0.10;
+                BEAMS[i].labelProgress = easeOutCubic(clamp((st - tLabelStart) / 0.32, 0, 1));
+              } else {
+                BEAMS[i].progress = 0;
+                BEAMS[i].labelProgress = 0;
+              }
             }
           }
         }
@@ -1999,13 +3603,21 @@
           state.globalLightFade
         );
         renderSpectralBeamsAndLeaders(nowSec, state.globalLightFade);
-        updateAndRenderWaveParticles(dt, prism);
+        if (state.activeCount > 0) {
+          updateAndRenderWaveParticles(dt, prism);
+        }
 
         // Sync sequential de-cardified 3-tier sub-viewpoint DOM overlays
-        const showLabels = state.phase === "REFRACT" || state.phase === "SETTLED";
+        const showLabels =
+          (state.phase === "REFRACT" || state.phase === "SETTLED") && state.activeCount > 0;
         for (let i = 0; i < 4; i++) {
           const b = BEAMS[i];
           const el = viewpointEls[i];
+          if (i >= state.activeCount) {
+            el.classList.add("is-empty");
+            el.classList.remove("is-visible", "is-active", "is-dimmed", "is-extinguishing");
+            continue;
+          }
           if (showLabels && b.labelProgress > 0.25) {
             el.style.transform = `translate3d(${b.labelPos.x.toFixed(1)}px, ${b.labelPos.y.toFixed(1)}px, 0)`;
             el.classList.remove("is-extinguishing");
@@ -2032,14 +3644,22 @@
               ? `FOCUS 0${state.hoveredBeam + 1}`
               : state.phase;
           const beamCount =
-            (state.phase === "REFRACT" || state.phase === "SETTLED") && BEAMS[0].progress > 0.02
-              ? "04"
+            (state.phase === "REFRACT" || state.phase === "SETTLED") &&
+            state.activeCount > 0 &&
+            BEAMS[0].progress > 0.02
+              ? `0${state.activeCount}`
               : "00";
           telemetryLeftEl.textContent =
             `PITCH ${pDegNum >= 0 ? "+" : ""}${pDeg}° · ` +
             `YAW ${yDegNum >= 0 ? "+" : ""}${yDeg}° · ` +
             `STATE ${modeLabel} · ` +
             `BEAMS ${beamCount}`;
+          if (telemetryRightEl) {
+            telemetryRightEl.textContent =
+              `MODE ${state.activeMode.toUpperCase()} · ` +
+              `API ${API_BASE.replace(/^https?:\/\//, "")} · ` +
+              `SSE v0.2`;
+          }
         }
 
         requestAnimationFrame(tick);
