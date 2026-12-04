@@ -1,0 +1,815 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AnalysisFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "axes": {
+          "$ref": "#/$defs/Axes"
+        },
+        "viewpoints": {
+          "items": {
+            "$ref": "#/$defs/Viewpoint"
+          },
+          "maxItems": 4,
+          "title": "Viewpoints",
+          "type": "array"
+        },
+        "analysis_id": {
+          "format": "uuid",
+          "title": "Analysis Id",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 120,
+          "minLength": 4,
+          "title": "Question",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "live",
+            "demo",
+            "test"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "evidence_status": {
+          "enum": [
+            "sufficient",
+            "limited"
+          ],
+          "title": "Evidence Status",
+          "type": "string"
+        },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "maxItems": 10,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "seq",
+        "axes",
+        "viewpoints",
+        "analysis_id",
+        "question",
+        "mode",
+        "evidence_status",
+        "captured_at",
+        "sources"
+      ],
+      "title": "AnalysisFrame",
+      "type": "object"
+    },
+    "AnalyzeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "maxLength": 120,
+          "minLength": 4,
+          "title": "Question",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "live",
+            "demo",
+            "test"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "mode"
+      ],
+      "title": "AnalyzeRequest",
+      "type": "object"
+    },
+    "Axes": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/Axis"
+        },
+        "y": {
+          "$ref": "#/$defs/Axis"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Axes",
+      "type": "object"
+    },
+    "Axis": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "low_label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Low Label",
+          "type": "string"
+        },
+        "high_label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "High Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "low_label",
+        "high_label"
+      ],
+      "title": "Axis",
+      "type": "object"
+    },
+    "DoneFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request_id",
+        "seq",
+        "ok"
+      ],
+      "title": "DoneFrame",
+      "type": "object"
+    },
+    "Envelope_analysis": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "analysis",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/AnalysisFrame"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_analysis",
+      "type": "object"
+    },
+    "Envelope_analyze_request": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "analyze_request",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/AnalyzeRequest"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_analyze_request",
+      "type": "object"
+    },
+    "Envelope_done": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "done",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/DoneFrame"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_done",
+      "type": "object"
+    },
+    "Envelope_error": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "error",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/ErrorFrame"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_error",
+      "type": "object"
+    },
+    "Envelope_http_error": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "http_error",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Problem"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_http_error",
+      "type": "object"
+    },
+    "Envelope_roundtable_request": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "roundtable_request",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/RoundRequest"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_roundtable_request",
+      "type": "object"
+    },
+    "Envelope_speaker": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "speaker",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/SpeakerFrame"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_speaker",
+      "type": "object"
+    },
+    "Envelope_status": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "status",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/StatusFrame"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_status",
+      "type": "object"
+    },
+    "Envelope_summary": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "summary",
+          "title": "Event",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/SummaryFrame"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ],
+      "title": "Envelope_summary",
+      "type": "object"
+    },
+    "ErrorFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "RATE_LIMITED",
+            "SOURCE_UNAVAILABLE",
+            "INSUFFICIENT_EVIDENCE",
+            "MODEL_TIMEOUT",
+            "MODEL_UNAVAILABLE",
+            "INVALID_MODEL_OUTPUT",
+            "ANALYSIS_NOT_FOUND",
+            "DEMO_TOPIC_NOT_FOUND",
+            "INTERNAL_ERROR"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request_id",
+        "seq",
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "ErrorFrame",
+      "type": "object"
+    },
+    "Problem": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "RATE_LIMITED",
+            "SOURCE_UNAVAILABLE",
+            "INSUFFICIENT_EVIDENCE",
+            "MODEL_TIMEOUT",
+            "MODEL_UNAVAILABLE",
+            "INVALID_MODEL_OUTPUT",
+            "ANALYSIS_NOT_FOUND",
+            "DEMO_TOPIC_NOT_FOUND",
+            "INTERNAL_ERROR"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "Problem",
+      "type": "object"
+    },
+    "RoundRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis_id": {
+          "format": "uuid",
+          "title": "Analysis Id",
+          "type": "string"
+        },
+        "challenge": {
+          "maxLength": 240,
+          "minLength": 4,
+          "title": "Challenge",
+          "type": "string"
+        }
+      },
+      "required": [
+        "analysis_id",
+        "challenge"
+      ],
+      "title": "RoundRequest",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "excerpt": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "url",
+        "excerpt"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SpeakerFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "viewpoint_id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+          "title": "Viewpoint Id",
+          "type": "string"
+        },
+        "premise": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Premise",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "source",
+            "推演（无直接来源）"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "persona_id": {
+          "enum": [
+            "practice",
+            "measurement",
+            "counterexample"
+          ],
+          "title": "Persona Id",
+          "type": "string"
+        },
+        "display_name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "is_simulated": {
+          "const": true,
+          "title": "Is Simulated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request_id",
+        "seq",
+        "text",
+        "viewpoint_id",
+        "premise",
+        "basis",
+        "source_ids",
+        "persona_id",
+        "display_name",
+        "is_simulated"
+      ],
+      "title": "SpeakerFrame",
+      "type": "object"
+    },
+    "StatusFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "retrieving",
+            "synthesizing",
+            "roundtable"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "live",
+            "demo",
+            "test"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "seq",
+        "stage",
+        "mode"
+      ],
+      "title": "StatusFrame",
+      "type": "object"
+    },
+    "SummaryFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "assumptions_challenged": {
+          "items": {
+            "maxLength": 600,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Assumptions Challenged",
+          "type": "array"
+        },
+        "revised_takeaway": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Revised Takeaway",
+          "type": "string"
+        },
+        "next_question": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Next Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "seq",
+        "assumptions_challenged",
+        "revised_takeaway",
+        "next_question"
+      ],
+      "title": "SummaryFrame",
+      "type": "object"
+    },
+    "Viewpoint": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "conclusion": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Conclusion",
+          "type": "string"
+        },
+        "premises": {
+          "items": {
+            "maxLength": 600,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Premises",
+          "type": "array"
+        },
+        "blind_spots": {
+          "items": {
+            "maxLength": 600,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Blind Spots",
+          "type": "array"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": -1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": -1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Y"
+        },
+        "source_ids": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "conclusion",
+        "premises",
+        "blind_spots",
+        "x",
+        "y",
+        "source_ids"
+      ],
+      "title": "Viewpoint",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "analysis": "#/$defs/Envelope_analysis",
+      "analyze_request": "#/$defs/Envelope_analyze_request",
+      "done": "#/$defs/Envelope_done",
+      "error": "#/$defs/Envelope_error",
+      "http_error": "#/$defs/Envelope_http_error",
+      "roundtable_request": "#/$defs/Envelope_roundtable_request",
+      "speaker": "#/$defs/Envelope_speaker",
+      "status": "#/$defs/Envelope_status",
+      "summary": "#/$defs/Envelope_summary"
+    },
+    "propertyName": "event"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Envelope_analyze_request"
+    },
+    {
+      "$ref": "#/$defs/Envelope_roundtable_request"
+    },
+    {
+      "$ref": "#/$defs/Envelope_http_error"
+    },
+    {
+      "$ref": "#/$defs/Envelope_status"
+    },
+    {
+      "$ref": "#/$defs/Envelope_analysis"
+    },
+    {
+      "$ref": "#/$defs/Envelope_speaker"
+    },
+    {
+      "$ref": "#/$defs/Envelope_summary"
+    },
+    {
+      "$ref": "#/$defs/Envelope_error"
+    },
+    {
+      "$ref": "#/$defs/Envelope_done"
+    }
+  ]
+}
