@@ -35,12 +35,36 @@ def unique_object(pairs):
     return obj
 
 
-def model_json(content):
+def model_json(content, allow_wrapper=False):
     text = content.strip()
-    fenced = re.fullmatch(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", text, re.IGNORECASE | re.DOTALL)
-    if fenced:
-        text = fenced.group(1)
+    fence = r"^`{3}(json)?[ \t]*\r?\n(.*?)\r?\n`{3}[ \t]*\r?$"
+    if not text.startswith("{"):
+        block = None
+        if text.count("```") == 2:
+            block = re.search(fence, text, re.IGNORECASE | re.DOTALL | re.MULTILINE)
+        if block:
+            outside = (text[:block.start()] + "\n" + text[block.end():]).strip()
+            # A labelled, standalone JSON fence may have brief prose around it.
+            # Reject other structured candidates, markup fences or embedded code.
+            residue = re.sub(r"\[\^[0-9]{1,3}\]", "", outside)
+            if not outside or (allow_wrapper and block[1] and len(outside) <= 512
+                               and not any(ch in residue for ch in "{}[]`~")):
+                text = block[2]
+        elif allow_wrapper:
+            heading = re.match(r"(?i)^(?:以下是|下面是)?(?:JSON(?:结果)?|分析结果)[：:]\s*", text)
+            if heading:
+                text = text[heading.end():]
     return json.loads(text, object_pairs_hook=unique_object)
+
+
+def map_example(source_id):
+    axis = {"label": "轴名", "low_label": "低端含义", "high_label": "高端含义"}
+    example = {"axes": {"x": axis, "y": axis}, "viewpoints": [{
+        "id": "v1", "label": "立场简称", "conclusion": "证据支持的判断",
+        "premises": ["成立条件"], "blind_spots": ["尚未解释的情况"],
+        "x": None, "y": None, "source_ids": [source_id],
+    }]}
+    return json.dumps(example, ensure_ascii=False, separators=(",", ":"))
 
 
 def clean_text(value, limit):
@@ -211,10 +235,17 @@ class Live:
     async def generate(self, schema, instruction, data, verify):
         payload = json.dumps(data, ensure_ascii=False)
         self.check_data(payload)
-        contract = schema.model_json_schema()
-        system = (POLICY + instruction + "仅输出符合 schema 的 JSON 对象。顶层必填字段："
-                  + "、".join(contract["required"]) + "。字段名保留原文，不要添加标题、解释或额外字段。"
-                  + json.dumps(contract, ensure_ascii=False, separators=(",", ":")))
+        if self.provider == "zhida" and schema is MapDraft and data.get("sources"):
+            system = (POLICY + instruction + "先给出两至三个有依据的不同判断，证据稀少时可更少。"
+                      "每条结论不超过40字，前提和盲区各写一个短句。坐标为 -1 到 1 的数值或 null。"
+                      "直接以 { 开始、以 } 结束，不加导语、引文脚注或 Markdown。"
+                      "下面只是合法结构示例，按实际材料替换所有示例文字和引用："
+                      + map_example(data["sources"][0]["id"]))
+        else:
+            contract = schema.model_json_schema()
+            system = (POLICY + instruction + "仅输出符合 schema 的 JSON 对象。顶层必填字段："
+                      + "、".join(contract["required"]) + "。字段名保留原文，不要添加标题、解释或额外字段。"
+                      + json.dumps(contract, ensure_ascii=False, separators=(",", ":")))
         messages = [{"role": "system", "content": system}, {"role": "user", "content": payload}]
         async with httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=12) as client:
             for attempt in range(2):
@@ -231,7 +262,16 @@ class Live:
                         raise ValueError
                     self.check_data(value)
                     reason = "JSON 语法或封装错误"
-                    parsed = model_json(value)
+                    try:
+                        parsed = model_json(value, allow_wrapper=self.provider == "zhida")
+                    except (ValueError, RecursionError) as exc:
+                        # Only counts and parser offsets; no source text, keys or decoder excerpts.
+                        offset = exc.pos if isinstance(exc, json.JSONDecodeError) else None
+                        markers = value.count("```")
+                        reason += (f"（字符数 {len(value)}，围栏标记 {markers}，"
+                                   f"花括号 {value.count('{')}/{value.count('}')}，"
+                                   f"候选内偏移 {offset if offset is not None else '无'}）")
+                        raise
                     reason = "字段类型、数量或取值不符合 schema"
                     try:
                         draft = schema.model_validate(parsed, strict=True)
@@ -251,7 +291,8 @@ class Live:
                 except (ValueError, IndexError, TypeError, KeyError, AttributeError, RecursionError):
                     if attempt:
                         failure = Failure("INVALID_MODEL_OUTPUT")
-                        failure.problem.message = "模型输出校验失败：" + reason + "。"
+                        failure.problem.message = ("模型输出校验失败：" + reason + "。"
+                                                   "如需离线演示，请选「人工测试」并点击预设题。")
                         raise failure from None
                     messages[0] = {"role": "system", "content": system +
                                    f"上次校验失败：{reason}。请用原资料重新生成一个完整且简短的 JSON 对象。"}

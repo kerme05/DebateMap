@@ -148,3 +148,41 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             repair = request.await_args.args[0][0]["content"]
             self.assertIn("白名单：s1", repair)
             self.assertNotIn("unknown-marker", repair)
+
+    async def test_zhida_wrapper_is_unique_and_unambiguous(self):
+        from backend.live import model_json
+
+        raw = '{"conclusion":"保留正文中的括号 {} 与引用 [1]"}'
+        expected = json.loads(raw)
+        fence = '```json\n' + raw + '\n```'
+        for wrapped in ("整理如下：\n" + fence + "\n以上为分析。[^1]",
+                        "以下是JSON结果：\n" + raw, "分析结果：" + raw):
+            self.assertEqual(model_json(wrapped, allow_wrapper=True), expected)
+            with self.assertRaises(ValueError):
+                model_json(wrapped)
+        for ambiguous in (raw + "\n" + fence, fence + "\n" + raw,
+                          fence + "\n" + fence, fence + "\n[{}]",
+                          "文字" + raw, "注释\n" + fence.replace("```json", "```"),
+                          "JSON：" + raw + " #1", fence.replace(raw, '{"x":0,"x":1}'),
+                          fence.replace(raw, '{"x":1,}'), fence.replace(raw, '{"x":[1}')):
+            with self.subTest(ambiguous=ambiguous), self.assertRaises(ValueError):
+                model_json(ambiguous, allow_wrapper=True)
+
+    async def test_compact_prompt_and_safe_decode_diagnostics(self):
+        from backend.live import map_example
+        from backend.models import MapDraft
+        example = map_example("s7")
+        MapDraft.model_validate_json(example)
+        content = '说明\n```json\n{"private-marker":,}\n```'
+        doc = {"choices": [{"message": {"content": content}}]}
+        with patch.object(self.live, "zhida", return_value=doc) as request:
+            with self.assertRaises(Failure) as failure:
+                await self.live.generate(MapDraft, "测试", {"sources": [{"id": "s7"}]}, lambda x: x)
+            self.assertEqual(request.await_count, 2)
+            msg = failure.exception.problem.message
+            self.assertIn("围栏标记 2", msg)
+            self.assertIn("候选内偏移 18", msg)
+            self.assertNotIn("private-marker", msg)
+            repair = request.await_args.args[0][0]["content"]
+            self.assertIn(example, repair)
+            self.assertNotIn("private-marker", repair)
