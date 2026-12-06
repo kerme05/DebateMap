@@ -20,7 +20,7 @@ curl -NsS http://127.0.0.1:8000/api/roundtable -H 'Content-Type: application/jso
   -d '{"analysis_id":"填入上一请求的UUID","challenge":"如果公司仍需要培养新人呢？"}'
 ```
 
-前端原型当前用静态数组。适配时从 [client.mjs](client.mjs) 导入 events，在页面已有的输入处理函数中使用 `for await (const {event,data} of events(base, "/api/analyze", body, controller.signal))`。首帧更新模式标签，analysis 根据实际观点数量填槽；圆桌逐个追加 speaker。浏览器从 HTTP 源载入，DEBATEMAP_CORS_ORIGINS 以逗号分隔精确源（含端口）。默认只允许同源浏览器请求。API 契约与所有字段见 [CONTRACT.md](../CONTRACT.md)。
+前端页面 [index.html](../index.html) 已通过 [client.mjs](client.mjs) 接入 `/api/analyze` 与 `/api/roundtable` 两条 SSE 流：首帧更新模式标签，按实际观点数量动态填充 0–4 个观点槽并隐藏空槽，并在侧滑抽屉中展示 2D 坐标图、引用来源与三角色圆桌逐条发言。浏览器需从 HTTP 源载入，`DEBATEMAP_CORS_ORIGINS` 以逗号分隔精确源（含端口），默认只允许同源浏览器请求。API 契约与所有字段见 [CONTRACT.md](../CONTRACT.md)。
 
 ## 来源和模型接入
 
@@ -41,8 +41,9 @@ curl -NsS http://127.0.0.1:8000/api/roundtable -H 'Content-Type: application/jso
 ```bash
 python -B -m unittest discover -s backend/tests -v
 python -B -m backend.schema
+node --test backend/tests/test_client.mjs
 ```
 
-测试在回环地址启动真实 HTTP 服务，覆盖三题分析、三轮圆桌、无外呼、首帧到达、超时、切断客户端后释放并发名额、过期与未知快照、CORS、长度与引用校验。schema 的生成结果应与 [contract.schema.json](contract.schema.json) 一致。
+测试在回环地址启动真实 HTTP 服务（零外部网络调用），覆盖三题分析、三轮圆桌、无外呼断言、首帧到达、超时、切断客户端后释放并发名额、过期与未知快照、CORS、长度与引用校验，以及 `Live` CLI 子进程隔离/错误码/强杀、模型校验失败自动修复重试和 `client.mjs` 跨块 UTF-8 解码与异常处理。`backend.schema` 的生成结果应与 [contract.schema.json](contract.schema.json) 一致。
 
 三题 [人工夹具](fixtures/topics.json) 只在 test 模式展示，包含不同数量的观点和无 URL 的情境资料。真实知乎来源、模型调用和正式离线快照仍待具备授权配置后验收。直接连接 Uvicorn 的测时无法代表公网代理、实际模型或部署平台的时延。上代理时需关闭 SSE 缓冲并重新测量首帧和取消行为。

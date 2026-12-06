@@ -1,4 +1,4 @@
-// Import from a frontend adapter. The prototype does not load this module.
+// Browser SSE client for DebateMap (/api/analyze and /api/roundtable).
 export async function* events(base, endpoint, body, signal) {
   const response = await fetch(new URL(endpoint, base), {
     method: 'POST',
@@ -7,11 +7,29 @@ export async function* events(base, endpoint, body, signal) {
     signal,
   })
   if (!response.ok) {
-    const problem = await response.json()
-    throw Object.assign(new Error(problem.message), { code: problem.code })
+    let problem = null
+    try {
+      problem = await response.json()
+    } catch {
+      problem = null
+    }
+    const message = typeof problem?.message === 'string' && problem.message
+      ? problem.message
+      : `请求失败（HTTP ${response.status}）`
+    const retryable = typeof problem?.retryable === 'boolean'
+      ? problem.retryable
+      : response.status === 429 || response.status >= 500
+    throw Object.assign(new Error(message), {
+      code: typeof problem?.code === 'string' ? problem.code : '',
+      retryable,
+      status: response.status,
+    })
   }
   if (!response.headers.get('content-type')?.startsWith('text/event-stream')) {
     throw new Error('接口返回了未知格式')
+  }
+  if (!response.body) {
+    throw new Error('接口返回了空响应流')
   }
   const reader = response.body.getReader()
   const decoder = new TextDecoder('utf-8', { fatal: true })

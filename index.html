@@ -1011,9 +1011,9 @@
       <button type="button" class="preset-btn" data-q="35 岁离开大厂还有哪些出路？">大厂 35 岁出路</button>
     </div>
     <div class="mode-bar" id="mode-bar" role="group" aria-label="分析模式">
-      <button type="button" class="mode-btn is-selected" data-mode="test">人工测试</button>
-      <button type="button" class="mode-btn" data-mode="demo">演示快照</button>
-      <button type="button" class="mode-btn" data-mode="live">实时检索</button>
+      <button type="button" class="mode-btn is-selected" data-mode="test" aria-pressed="true">人工测试</button>
+      <button type="button" class="mode-btn" data-mode="demo" aria-pressed="false">演示快照</button>
+      <button type="button" class="mode-btn" data-mode="live" aria-pressed="false">实时检索</button>
     </div>
     <div class="stream-status" id="stream-status" aria-live="polite">
       <div class="stream-status-line">
@@ -2501,6 +2501,26 @@
         streamErrorBoxEl.hidden = true;
       }
 
+      const OFFLINE_TOPIC_KEYS = new Set([
+        "hong-kong",
+        "去香港读一年硕士值不值得",
+        "香港一年硕",
+        "ai-juniors",
+        "ai会取代初级程序员吗",
+        "ai与初级程序员",
+        "career-35",
+        "35岁离开大厂还有哪些出路",
+        "大厂35岁出路",
+        "35岁离开大厂",
+      ]);
+
+      function normalizeTopicKey(text) {
+        return String(text || "")
+          .toLowerCase()
+          .replace(/\s+/g, "")
+          .replace(/[?？]+$/u, "");
+      }
+
       function showAnalyzeError(message, code, retryable) {
         clearElement(streamErrorBoxEl);
         const msgEl = document.createElement("div");
@@ -2533,8 +2553,11 @@
           fallbackBtn.textContent = "改用人工测试题";
           fallbackBtn.addEventListener("click", () => {
             selectMode("test");
+            const prev = (state.lastRequestedQuestion || "").trim();
             const fallbackTopic =
-              code === "DEMO_TOPIC_NOT_FOUND" ? "AI 会取代初级程序员吗？" : (state.lastRequestedQuestion || "AI 会取代初级程序员吗？");
+              code !== "DEMO_TOPIC_NOT_FOUND" && OFFLINE_TOPIC_KEYS.has(normalizeTopicKey(prev))
+                ? prev
+                : "AI 会取代初级程序员吗？";
             triggerRefraction(fallbackTopic, "test");
           });
           actionsEl.appendChild(fallbackBtn);
@@ -2549,10 +2572,14 @@
       function selectMode(mode) {
         state.selectedMode = mode;
         for (const btn of modeBtns) {
-          btn.classList.toggle("is-selected", btn.dataset.mode === mode);
+          const selected = btn.dataset.mode === mode;
+          btn.classList.toggle("is-selected", selected);
+          btn.setAttribute("aria-pressed", selected ? "true" : "false");
         }
         if (!state.requestPending && !state.analysis) {
           setModeBadge(mode);
+        } else if (!state.requestPending && state.analysis && mode !== state.activeMode) {
+          setStreamStage(`已选「${MODE_LABELS[mode] || mode}」，按回车重新折射`);
         }
       }
 
@@ -3115,7 +3142,10 @@
         } catch (err) {
           if (err?.name === "AbortError" || controller.signal.aborted) return;
           const code = err?.code || "";
-          const retryable = !code || code === "RATE_LIMITED" || code === "MODEL_TIMEOUT" || code === "INVALID_MODEL_OUTPUT" || code === "INTERNAL_ERROR";
+          const retryable =
+            typeof err?.retryable === "boolean"
+              ? err.retryable
+              : !code || code === "RATE_LIMITED" || code === "MODEL_TIMEOUT" || code === "INVALID_MODEL_OUTPUT" || code === "INTERNAL_ERROR";
           const msg =
             err?.message === "Failed to fetch"
               ? `无法连接后端服务（${API_BASE}），请确认后端已启动。`
@@ -3245,7 +3275,10 @@
           if (err?.name === "AbortError" || controller.signal.aborted) return;
           state.requestPending = false;
           const code = err?.code || "";
-          const retryable = !code || code === "RATE_LIMITED" || code === "MODEL_TIMEOUT" || code === "INVALID_MODEL_OUTPUT" || code === "INTERNAL_ERROR";
+          const retryable =
+            typeof err?.retryable === "boolean"
+              ? err.retryable
+              : !code || code === "RATE_LIMITED" || code === "MODEL_TIMEOUT" || code === "INVALID_MODEL_OUTPUT" || code === "INTERNAL_ERROR";
           const msg =
             err?.message === "Failed to fetch"
               ? `无法连接后端服务（${API_BASE}），请确认后端已启动。`

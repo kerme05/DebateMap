@@ -5,6 +5,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit
 from uuid import uuid4
@@ -63,6 +64,43 @@ async def read_limited(stream):
     return data
 
 
+def _cli_env(access: str) -> dict[str, str]:
+    env = {"ZHIHU_ACCESS_SECRET": access, "PATH": os.defpath, "LANG": "C.UTF-8"}
+    if os.name == "nt":
+        for key in ("SYSTEMROOT", "COMSPEC"):
+            val = os.environ.get(key)
+            if val:
+                env[key] = val
+    return env
+
+
+def _spawn_kwargs() -> dict:
+    if os.name == "nt":
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
+def _kill_process_tree(proc) -> None:
+    try:
+        if os.name == "nt":
+            taskkill = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32" / "taskkill.exe"
+            if taskkill.is_file():
+                subprocess.run(
+                    [str(taskkill), "/F", "/T", "/PID", str(proc.pid)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                    check=False,
+                )
+            if proc.returncode is None:
+                proc.kill()
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, OSError, subprocess.SubprocessError):
+        pass
+
+
 class Live:
     def __init__(self):
         self.cli = os.getenv("DEBATEMAP_ZHIHU_CLI", "")
@@ -90,9 +128,9 @@ class Live:
         try:
             proc = await asyncio.create_subprocess_exec(
                 self.cli, "search", "zhihu", "--query=" + question, "--count", "10", "--timeout", "10s",
-                env={"ZHIHU_ACCESS_SECRET": self.access, "PATH": os.defpath, "LANG": "C.UTF-8"},
+                env=_cli_env(self.access),
                 stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL, start_new_session=True,
+                stderr=asyncio.subprocess.DEVNULL, **_spawn_kwargs(),
             )
         except OSError:
             raise Failure("SOURCE_UNAVAILABLE") from None
@@ -101,10 +139,7 @@ class Live:
             rc = await proc.wait()
         finally:
             if proc.returncode is None:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _kill_process_tree(proc)
                 # Drain the limited OS pipe after kill, including after output overflow.
                 await proc.stdout.read()
                 await proc.wait()
