@@ -133,11 +133,18 @@ class Live:
                                           "--body-file", str(path)], "MODEL_UNAVAILABLE")
         if rc == 4:
             raise Failure("RATE_LIMITED", 429)
-        if rc or not raw:
-            raise Failure("MODEL_UNAVAILABLE")
         try:
             wrapper = json.loads(raw)
-            if wrapper.get("body_incomplete") or wrapper.get("truncated") or wrapper["http_status"] != 200:
+            status = wrapper.get("http_status")
+            error = wrapper.get("error")
+            if rc == 5 and isinstance(error, dict) and error.get("code") == "TIMEOUT":
+                raise Failure("MODEL_TIMEOUT")
+            if type(status) is int and 300 <= status <= 599:
+                # Only report the numeric status. Upstream text can contain private data.
+                failure = Failure("MODEL_UNAVAILABLE")
+                failure.problem.message = f"知乎直答请求失败（HTTP {status}）。"
+                raise failure
+            if rc or wrapper.get("body_incomplete") or wrapper.get("truncated") or status != 200:
                 raise Failure("MODEL_UNAVAILABLE")
             return wrapper["body"]
         except (ValueError, AttributeError, KeyError, TypeError):

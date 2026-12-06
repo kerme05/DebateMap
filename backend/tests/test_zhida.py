@@ -50,12 +50,18 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_upstream_failures_stop_without_retry(self):
         for rc, obj, code in [(4, {}, "RATE_LIMITED"), (3, {}, "MODEL_UNAVAILABLE"),
+                              (5, {"ok": False, "error": {"code": "TIMEOUT"}}, "MODEL_TIMEOUT"),
+                              (5, {"ok": False, "error": {"code": "NETWORK_ERROR"}}, "MODEL_UNAVAILABLE"),
+                              (3, {"http_status": 403, "body": "private diagnostic"}, "MODEL_UNAVAILABLE"),
                               (6, {"http_status": 307}, "MODEL_UNAVAILABLE"),
                               (0, {"http_status": 200, "body_incomplete": True}, "MODEL_UNAVAILABLE")]:
             with patch.object(self.live, "run_cli", return_value=(rc, json.dumps(obj).encode())) as run:
                 with self.assertRaises(Failure) as cm:
                     await self.live.generate(Summary, "人工任务", {}, lambda value: value)
                 self.assertEqual(cm.exception.problem.code, code)
+                if obj.get("http_status") == 403:
+                    self.assertIn("HTTP 403", cm.exception.problem.message)
+                    self.assertNotIn("private diagnostic", cm.exception.problem.message)
                 run.assert_awaited_once()
 
     async def test_platform_spawn_and_cleanup_on_overflow(self):
