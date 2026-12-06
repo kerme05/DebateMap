@@ -2606,7 +2606,8 @@
 
         const modePill = document.createElement("span");
         modePill.className = "status-pill";
-        modePill.textContent = MODE_LABELS[analysis.mode] || analysis.mode;
+        modePill.textContent = analysis.generation_status === "sources_only"
+          ? "仅知乎搜索：生成未完成" : MODE_LABELS[analysis.mode] || analysis.mode;
         drawerMetaEl.appendChild(modePill);
 
         const evPill = document.createElement("span");
@@ -2813,8 +2814,15 @@
         resetRoundtablePanel(analysis);
 
         openEvidenceBtn.disabled = false;
-        openEvidenceBtn.textContent = `坐标与证据 · ${viewpoints.length} 观点 / ${sources.length} 来源`;
+        openEvidenceBtn.textContent = analysis.generation_status === "sources_only"
+          ? `查看知乎来源 · ${sources.length} 条` : `坐标与证据 · ${viewpoints.length} 观点 / ${sources.length} 来源`;
         openRoundtableBtn.disabled = viewpoints.length === 0;
+        for (const tab of drawerTabs) {
+          if (tab.dataset.tab === "roundtable") tab.disabled = openRoundtableBtn.disabled;
+        }
+        if (analysis.generation_status === "sources_only" && drawerEl.classList.contains("is-open")) {
+          setDrawerTab("sources");
+        }
         openRoundtableBtn.textContent =
           viewpoints.length === 0 ? "模拟圆桌（无观点）" : "模拟圆桌";
       }
@@ -3206,7 +3214,9 @@
               state.requestPending = false;
               const evText = data.evidence_status === "sufficient" ? "达到展示门槛" : "材料有限";
               setStreamStage(
-                data.viewpoints.length > 0
+                data.generation_status === "sources_only"
+                  ? `仅知乎搜索：生成未完成 · ${data.sources.length} 条来源可查看`
+                  : data.viewpoints.length > 0
                   ? `${data.viewpoints.length} 个观点 · ${data.sources.length} 条来源 · ${evText}`
                   : `0 个有依据观点 · ${data.sources.length} 条来源 · ${evText}`
               );
@@ -3393,7 +3403,7 @@
         if (drawerEl.classList.contains("is-open") && state.activeDrawerTab !== "roundtable") {
           closeDrawer();
         } else {
-          openDrawer("map");
+          openDrawer(state.analysis?.generation_status === "sources_only" ? "sources" : "map");
         }
       });
 

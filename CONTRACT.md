@@ -36,6 +36,8 @@ test/demo 仅匹配 `hong-kong`、`ai-juniors`、`career-35` 或夹具登记的�
 
 不足 4 个有依据的观点，或引用覆盖不足 2 条来源时，evidence_status 为 limited。允许空观点列表。没有任何可用摘要时，live 返回 INSUFFICIENT_EVIDENCE。sufficient 表示达到首版展示门槛，不衡量事实准确度。
 
+live 检索已得到来源、但模型输出未通过验证时，analysis 携带 `generation_status="sources_only"`、原始来源、空 viewpoints 和 limited。轴标签为「未生成」，不能绘点。页面标记「仅知乎搜索：生成未完成」，提供来源链接并禁用圆桌。done.ok=true 表示这份仅来源结果已交付。常规结果为 complete，旧版本缺少 generation_status 时按 complete 处理。
+
 ## POST /api/roundtable
 
 ```json

@@ -130,25 +130,6 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn(reason, repair)
                 self.assertNotIn("private-marker", repair)
 
-    async def test_analysis_rejects_unknown_source_after_repair(self):
-        from backend.fixtures import TOPICS
-        from backend.models import Source
-        from datetime import UTC, datetime
-
-        fixture = TOPICS["ai-juniors"]
-        source = Source(**{**fixture["sources"][0], "url": "https://www.zhihu.com/question/123"})
-        draft = {"axes": fixture["axes"], "viewpoints": [{**fixture["viewpoints"][0],
-                                                         "source_ids": ["unknown-marker"]}]}
-        doc = {"choices": [{"message": {"content": json.dumps(draft)}}]}
-        with patch.object(self.live, "zhida", return_value=doc) as request:
-            with self.assertRaises(Failure) as cm:
-                await self.live.analyze(fixture["question"], [source], datetime.now(UTC))
-            self.assertIn("引用", cm.exception.problem.message)
-            self.assertEqual(request.await_count, 2)
-            repair = request.await_args.args[0][0]["content"]
-            self.assertIn("白名单：s1", repair)
-            self.assertNotIn("unknown-marker", repair)
-
     async def test_zhida_wrapper_is_unique_and_unambiguous(self):
         from backend.live import model_json
 
@@ -168,21 +149,70 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(ambiguous=ambiguous), self.assertRaises(ValueError):
                 model_json(ambiguous, allow_wrapper=True)
 
-    async def test_compact_prompt_and_safe_decode_diagnostics(self):
-        from backend.live import map_example
-        from backend.models import MapDraft
-        example = map_example("s7")
-        MapDraft.model_validate_json(example)
-        content = '说明\n```json\n{"private-marker":,}\n```'
-        doc = {"choices": [{"message": {"content": content}}]}
-        with patch.object(self.live, "zhida", return_value=doc) as request:
-            with self.assertRaises(Failure) as failure:
-                await self.live.generate(MapDraft, "测试", {"sources": [{"id": "s7"}]}, lambda x: x)
-            self.assertEqual(request.await_count, 2)
-            msg = failure.exception.problem.message
-            self.assertIn("围栏标记 2", msg)
-            self.assertIn("候选内偏移 18", msg)
-            self.assertNotIn("private-marker", msg)
-            repair = request.await_args.args[0][0]["content"]
-            self.assertIn(example, repair)
-            self.assertNotIn("private-marker", repair)
+    async def test_short_line_protocol_checks_complete_rows_coordinates_and_citations(self):
+        from datetime import UTC, datetime
+        from backend.models import Source
+
+        source = Source(id="s1", url="https://www.zhihu.com/question/123", title="离线测试",
+                        excerpt="人工构造的输入")
+        lines = "X|任务|实现|维护\nY|周期|近期|长期\nV|培养|需要导师|有指导时间|样本有限|?|0.4|s1|END"
+        cases = [(lines, True), ("引言\n" + lines, False), (lines.replace("s1|END", "s2|END"), False),
+                 (lines.replace("s1|END", "s1,s1|END"), False), (lines.replace("|0.4|", "|nan|"), False),
+                 (lines.replace("|0.4|", "|2|"), False), (lines.removesuffix("|END"), False)]
+        for content, valid in cases:
+            doc = {"choices": [{"message": {"content": content}}]}
+            with self.subTest(content=content), patch.object(self.live, "zhida", return_value=doc) as req:
+                if valid:
+                    result = await self.live.analyze("离线测试议题", [source], datetime.now(UTC))
+                    self.assertEqual(result.viewpoints[0].source_ids, ["s1"])
+                    self.assertIsNone(result.viewpoints[0].x)
+                    self.assertEqual(result.generation_status, "complete")
+                else:
+                    with self.assertRaises(Failure) as err:
+                        await self.live.analyze("离线测试议题", [source], datetime.now(UTC))
+                    self.assertEqual(err.exception.problem.code, "INVALID_MODEL_OUTPUT")
+                req.assert_awaited_once()
+                self.assertIn("白名单：s1", req.await_args.args[0][0]["content"])
+
+    def test_http_unstructured_1132_characters_preserves_only_search_sources(self):
+        from backend.models import Source
+        from backend.tests.test_backend import analyze, frames, round_body, server
+
+        src = Source(id="s1", title="人工测试标题", excerpt="合成检索材料",
+                     url="https://www.zhihu.com/question/123")
+        doc = {"choices": [{"message": {"content": "文" * 1132}}]}
+        with patch.object(self.live, "search", return_value=[src]), patch.object(
+                self.live, "zhida", return_value=doc) as model, server(live=self.live) as client:
+            result = analyze(client, "人工测试问题", mode="live")
+            self.assertEqual([r[0] for r in result], ["status", "status", "analysis", "done"])
+            snap = result[-2][1]
+            self.assertTrue(result[-1][1]["ok"])
+            self.assertEqual((snap["generation_status"], snap["viewpoints"], snap["mode"],
+                              snap["evidence_status"]), ("sources_only", [], "live", "limited"))
+            self.assertEqual(snap["sources"], [src.model_dump()])
+            self.assertNotIn("文" * 20, str(snap))
+            turns = frames(client.post("/api/roundtable", json=round_body(snap["analysis_id"])))
+            self.assertEqual(turns[-2][1]["code"], "INSUFFICIENT_EVIDENCE")
+            self.assertFalse(turns[-1][1]["ok"])
+            model.assert_awaited_once()
+
+    def test_sources_only_page_over_http(self):
+        import shutil
+        import subprocess
+        from backend.app import create_app
+        from backend.local_demo import home, client_module
+        from backend.models import Source
+        from backend.tests.test_backend import server
+
+        node = shutil.which("node")
+        if not node or subprocess.run([node, "-e", "require('jsdom')"], capture_output=True).returncode:
+            self.skipTest("optional DOM test requires Node with jsdom")
+        app = create_app(live=self.live)
+        app.get("/")(home)
+        app.get("/backend/client.mjs")(client_module)
+        src = Source(id="s1", url="https://www.zhihu.com/question/123", title="测试标题", excerpt="合成摘要")
+        doc = {"choices": [{"message": {"content": "文" * 1132}}]}
+        with patch("backend.tests.test_backend.create_app", return_value=app), patch.object(
+                self.live, "search", return_value=[src]), patch.object(self.live, "zhida", return_value=doc), server() as c:
+            subprocess.run([node, str(Path(__file__).with_name("source_page.cjs")), str(c.base_url)],
+                           check=True, timeout=10)

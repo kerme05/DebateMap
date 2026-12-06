@@ -14,7 +14,7 @@ from starlette.responses import JSONResponse, StreamingResponse
 from .errors import Failure
 from .fixtures import TOPICS, fixture_analysis, fixture_round, normalize
 from .live import Live
-from .models import AnalyzeRequest, FRAMES, RoundRequest
+from .models import Analysis, AnalyzeRequest, FRAMES, RoundRequest
 
 
 class Snapshots:
@@ -161,7 +161,16 @@ def create_app(*, live=None, ttl=900, capacity=256, concurrency=4, budget=15, or
                 await asyncio.sleep(.08)  # Short, explicit playback interval in test mode only.
                 analysis = fixture_analysis(topic)
             else:
-                analysis = await provider.analyze(body.question, sources, captured)
+                try:
+                    analysis = await provider.analyze(body.question, sources, captured)
+                except Failure as exc:
+                    if exc.problem.code != "INVALID_MODEL_OUTPUT":
+                        raise
+                    unavailable = {"label": "未生成", "low_label": "未生成", "high_label": "未生成"}
+                    analysis = Analysis(analysis_id=uuid4(), question=body.question, mode="live",
+                                        generation_status="sources_only", evidence_status="limited",
+                                        captured_at=captured, sources=sources, viewpoints=[],
+                                        axes={"x": unavailable, "y": unavailable})
             cache.put(analysis)
             yield "analysis", analysis.model_dump()
 

@@ -25,6 +25,15 @@
           "title": "Viewpoints",
           "type": "array"
         },
+        "generation_status": {
+          "default": "complete",
+          "enum": [
+            "complete",
+            "sources_only"
+          ],
+          "title": "Generation Status",
+          "type": "string"
+        },
         "analysis_id": {
           "format": "uuid",
           "title": "Analysis Id",

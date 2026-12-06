@@ -94,6 +94,7 @@ def references(refs, allowed):
 
 
 class Analysis(MapDraft):
+    generation_status: Literal["complete", "sources_only"] = "complete"
     analysis_id: UUID
     question: Question
     mode: Mode
@@ -105,6 +106,9 @@ class Analysis(MapDraft):
     def validate_evidence(self) -> Self:
         if self.captured_at.utcoffset() != timedelta(0):
             raise ValueError("UTC required")
+        if self.generation_status == "sources_only" and (self.mode != "live" or not self.sources
+                or self.viewpoints or self.evidence_status != "limited"):
+            raise ValueError("invalid sources-only analysis")
         ids = [s.id for s in self.sources]
         unique(ids)
         unique([v.id for v in self.viewpoints])
