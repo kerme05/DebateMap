@@ -26,6 +26,23 @@ POLICY = (
 )
 
 
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("duplicate JSON key")
+        obj[key] = value
+    return obj
+
+
+def model_json(content):
+    text = content.strip()
+    fenced = re.fullmatch(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", text, re.IGNORECASE | re.DOTALL)
+    if fenced:
+        text = fenced.group(1)
+    return json.loads(text, object_pairs_hook=unique_object)
+
+
 def clean_text(value, limit):
     if not isinstance(value, str):
         return ""
@@ -194,27 +211,50 @@ class Live:
     async def generate(self, schema, instruction, data, verify):
         payload = json.dumps(data, ensure_ascii=False)
         self.check_data(payload)
-        system = POLICY + instruction + json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        contract = schema.model_json_schema()
+        system = (POLICY + instruction + "仅输出符合 schema 的 JSON 对象。顶层必填字段："
+                  + "、".join(contract["required"]) + "。字段名保留原文，不要添加标题、解释或额外字段。"
+                  + json.dumps(contract, ensure_ascii=False, separators=(",", ":")))
         messages = [{"role": "system", "content": system}, {"role": "user", "content": payload}]
         async with httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=12) as client:
             for attempt in range(2):
+                reason = "回复结构缺失或不完整"
                 try:
                     doc = (await self.zhida(messages) if self.provider == "zhida"
                            else await self.generic(client, messages))
-                    value = doc["choices"][0]["message"]["content"]
+                    choice = doc["choices"][0]
+                    if choice.get("finish_reason") == "length":
+                        reason = "回复因长度限制而截断"
+                        raise ValueError
+                    value = choice["message"]["content"]
                     if not isinstance(value, str):
                         raise ValueError
                     self.check_data(value)
-                    return verify(schema.model_validate_json(value))
+                    reason = "JSON 语法或封装错误"
+                    parsed = model_json(value)
+                    reason = "字段类型、数量或取值不符合 schema"
+                    try:
+                        draft = schema.model_validate(parsed, strict=True)
+                    except ValidationError as exc:
+                        # Only schema-owned field names may leave this validation step.
+                        fields = {loc[0] for err in exc.errors(include_input=False, include_context=False)
+                                  if (loc := err["loc"]) and loc[0] in schema.model_fields}
+                        if fields:
+                            reason += "（" + "、".join(sorted(fields)[:3]) + "）"
+                        raise
+                    reason = "引用、标识或前提与证据不一致"
+                    return verify(draft)
                 except httpx.TimeoutException:
                     raise Failure("MODEL_TIMEOUT") from None
                 except httpx.HTTPError:
                     raise Failure("MODEL_UNAVAILABLE") from None
-                except (ValueError, IndexError, TypeError, KeyError):
+                except (ValueError, IndexError, TypeError, KeyError, AttributeError, RecursionError):
                     if attempt:
-                        raise Failure("INVALID_MODEL_OUTPUT") from None
+                        failure = Failure("INVALID_MODEL_OUTPUT")
+                        failure.problem.message = "模型输出校验失败：" + reason + "。"
+                        raise failure from None
                     messages[0] = {"role": "system", "content": system +
-                                   "上次校验失败。重新核对字段、数量、前提原文和引用白名单，再输出一次。"}
+                                   f"上次校验失败：{reason}。请用原资料重新生成一个完整且简短的 JSON 对象。"}
 
     async def analyze(self, question, sources, captured):
         def verify(draft):
@@ -224,14 +264,20 @@ class Live:
                             evidence_status="sufficient" if len(draft.viewpoints) == 4
                             and len(cited) >= 2 else "limited")
 
-        return await self.generate(MapDraft, "聚类为 0–4 个观点。用中文概括结论，以前提和盲区标明推断。"
+        allowed = "、".join(s.id for s in sources)
+        return await self.generate(MapDraft, f"source_ids 白名单：{allowed}。不得使用 URL 作为 ID。"
+                                   "axes 必须含 x、y，每轴含 label、low_label、high_label。"
+                                   "viewpoints 为数组，每项含 id、label、conclusion、premises、blind_spots、"
+                                   "x、y、source_ids；前提、盲区和引用均为非空数组。观点 ID 使用 v1 等唯一标识。"
+                                   "聚类为 0–4 个观点。用中文概括结论，以前提和盲区标明推断。"
                                    "每个观点必须有对应证据。两轴因题而定，不代表支持率；无法定位填 null。",
                                    {"question": question, "sources": [s.model_dump() for s in sources]}, verify)
 
     async def roundtable(self, analysis, challenge):
         data = {"analysis": analysis.model_dump(mode="json"), "challenge": challenge, "turns": []}
         for persona, (label, prompt) in ROLES.items():
-            speech = await self.generate(Speech, prompt + "选择受冲击观点并逐字引用其中一条前提。"
+            speech = await self.generate(Speech, prompt + "source_ids 白名单："
+                                         + "、".join(s.id for s in analysis.sources) + "。" + "选择受冲击观点并逐字引用其中一条前提。"
                                          "无直接来源时 basis 选推演并清空引用。", data, lambda turn: turn.check_against(analysis))
             speaker = Speaker(**speech.model_dump(), persona_id=persona,
                               display_name=f"{label}（AI 模拟）", is_simulated=True)

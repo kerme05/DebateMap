@@ -98,3 +98,53 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             await self.live.generic(None, [])
         self.live.key = secrets.token_hex(20)
         self.live.ready()
+
+    async def test_json_fences_and_safe_failure_categories(self):
+        value = {"assumptions_challenged": ["测试前提"], "revised_takeaway": "修正", "next_question": "问题"}
+        raw = json.dumps(value, ensure_ascii=False)
+        def wrap(text):
+            return {"choices": [{"message": {"content": text, "reasoning_content": "private-marker"}}]}
+
+        for text in (raw, "```json\n" + raw + "\n```", "\r\n```JSON\r\n" + raw + "\r\n```\n"):
+            with patch.object(self.live, "zhida", return_value=wrap(text)) as request:
+                result = await self.live.generate(Summary, "测试", {}, lambda obj: obj)
+                self.assertEqual(result.model_dump(), value)
+                request.assert_awaited_once()
+
+        for doc, reason in [
+            ({"choices": [{"message": {"reasoning_content": raw}}]}, "回复结构"),
+            ({"choices": [{"finish_reason": "length", "message": {"content": raw}}]}, "截断"),
+            (wrap("private-marker\n" + raw), "JSON 语法"),
+            (wrap("```json\n" + raw + "\n```\n```json\n" + raw + "\n```"), "JSON 语法"),
+            (wrap('{"private-marker":1,"private-marker":2}'), "JSON 语法"),
+            (wrap(json.dumps({**value, "next_question": [123], "private-marker": 1})), "next_question"),
+        ]:
+            with self.subTest(reason=reason), patch.object(self.live, "zhida", return_value=doc) as request:
+                with self.assertRaises(Failure) as cm:
+                    await self.live.generate(Summary, "测试", {}, lambda obj: obj)
+                self.assertEqual(cm.exception.problem.code, "INVALID_MODEL_OUTPUT")
+                self.assertIn(reason, cm.exception.problem.message)
+                self.assertNotIn("private-marker", cm.exception.problem.message)
+                self.assertEqual(request.await_count, 2)
+                repair = request.await_args.args[0][0]["content"]
+                self.assertIn(reason, repair)
+                self.assertNotIn("private-marker", repair)
+
+    async def test_analysis_rejects_unknown_source_after_repair(self):
+        from backend.fixtures import TOPICS
+        from backend.models import Source
+        from datetime import UTC, datetime
+
+        fixture = TOPICS["ai-juniors"]
+        source = Source(**{**fixture["sources"][0], "url": "https://www.zhihu.com/question/123"})
+        draft = {"axes": fixture["axes"], "viewpoints": [{**fixture["viewpoints"][0],
+                                                         "source_ids": ["unknown-marker"]}]}
+        doc = {"choices": [{"message": {"content": json.dumps(draft)}}]}
+        with patch.object(self.live, "zhida", return_value=doc) as request:
+            with self.assertRaises(Failure) as cm:
+                await self.live.analyze(fixture["question"], [source], datetime.now(UTC))
+            self.assertIn("引用", cm.exception.problem.message)
+            self.assertEqual(request.await_count, 2)
+            repair = request.await_args.args[0][0]["content"]
+            self.assertIn("白名单：s1", repair)
+            self.assertNotIn("unknown-marker", repair)
