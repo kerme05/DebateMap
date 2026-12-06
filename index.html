@@ -723,6 +723,8 @@
       font-family: var(--mono-font), var(--serif-font);
       font-size: 10px;
       color: rgba(235, 233, 228, 0.36);
+      overflow-wrap: anywhere;
+      word-break: break-all;
     }
 
     /* Roundtable panel */
@@ -1001,7 +1003,7 @@
     />
     <div class="hairline-rule" id="hairline-rule"></div>
     <div class="trigger-hint" id="trigger-hint" role="button" tabindex="0">
-      ↵ PRESS ENTER TO REFRACT · 按回车触发折射
+      ↵ ENTER · 按回车触发折射
     </div>
     <div class="preset-topics" id="preset-topics">
       <button type="button" class="preset-btn" data-q="去香港读一年硕士值不值得？">香港一年硕</button>
@@ -1011,13 +1013,13 @@
       <button type="button" class="preset-btn" data-q="35 岁离开大厂还有哪些出路？">大厂 35 岁出路</button>
     </div>
     <div class="mode-bar" id="mode-bar" role="group" aria-label="分析模式">
-      <button type="button" class="mode-btn is-selected" data-mode="test" aria-pressed="true">人工测试</button>
-      <button type="button" class="mode-btn" data-mode="demo" aria-pressed="false">演示快照</button>
+      <button type="button" class="mode-btn is-selected" data-mode="demo" aria-pressed="true">演示快照</button>
+      <button type="button" class="mode-btn" data-mode="test" aria-pressed="false">人工测试</button>
       <button type="button" class="mode-btn" data-mode="live" aria-pressed="false">实时检索</button>
     </div>
     <div class="stream-status" id="stream-status" aria-live="polite">
       <div class="stream-status-line">
-        <span class="status-pill" id="active-mode-badge">人工测试材料</span>
+        <span class="status-pill" id="active-mode-badge">演示快照</span>
         <span id="stream-stage-text">待命 · 按回车发起分析</span>
       </div>
       <div class="stream-error-box" id="stream-error-box" hidden></div>
@@ -1406,14 +1408,14 @@
         interiorProgress: 0,
         hitTriggered: false,
         pendingRequest: null,
-        selectedMode: "test",
-        activeMode: "test",
+        selectedMode: "demo",
+        activeMode: "demo",
         analysis: null,
         activeCount: 0,
         requestPending: false,
         analysisReady: false,
         lastRequestedQuestion: "",
-        lastRequestedMode: "test",
+        lastRequestedMode: "demo",
         lastChallenge: "",
         roundtablePending: false,
         activeDrawerTab: "map",
@@ -2547,20 +2549,31 @@
           code === "DEMO_TOPIC_NOT_FOUND" ||
           code === "INSUFFICIENT_EVIDENCE"
         ) {
-          const fallbackBtn = document.createElement("button");
-          fallbackBtn.type = "button";
-          fallbackBtn.className = "inline-action-btn";
-          fallbackBtn.textContent = "改用人工测试题";
-          fallbackBtn.addEventListener("click", () => {
+          const prev = (state.lastRequestedQuestion || "").trim();
+          const fallbackTopic =
+            code !== "DEMO_TOPIC_NOT_FOUND" && OFFLINE_TOPIC_KEYS.has(normalizeTopicKey(prev))
+              ? prev
+              : "AI 会取代初级程序员吗？";
+
+          const demoFallbackBtn = document.createElement("button");
+          demoFallbackBtn.type = "button";
+          demoFallbackBtn.className = "inline-action-btn";
+          demoFallbackBtn.textContent = "改用演示快照";
+          demoFallbackBtn.addEventListener("click", () => {
+            selectMode("demo");
+            triggerRefraction(fallbackTopic, "demo");
+          });
+          actionsEl.appendChild(demoFallbackBtn);
+
+          const testFallbackBtn = document.createElement("button");
+          testFallbackBtn.type = "button";
+          testFallbackBtn.className = "inline-action-btn";
+          testFallbackBtn.textContent = "改用人工测试题";
+          testFallbackBtn.addEventListener("click", () => {
             selectMode("test");
-            const prev = (state.lastRequestedQuestion || "").trim();
-            const fallbackTopic =
-              code !== "DEMO_TOPIC_NOT_FOUND" && OFFLINE_TOPIC_KEYS.has(normalizeTopicKey(prev))
-                ? prev
-                : "AI 会取代初级程序员吗？";
             triggerRefraction(fallbackTopic, "test");
           });
-          actionsEl.appendChild(fallbackBtn);
+          actionsEl.appendChild(testFallbackBtn);
         }
 
         if (actionsEl.childNodes.length > 0) {
@@ -2925,6 +2938,8 @@
           roundtableController = null;
         }
         state.roundtablePending = false;
+        state.lastChallenge = "";
+        roundtableInputEl.value = "";
         clearElement(roundtableListEl);
         clearElement(roundtableSummaryEl);
         roundtableSummaryEl.hidden = true;

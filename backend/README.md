@@ -46,4 +46,4 @@ node --test backend/tests/test_client.mjs
 
 测试在回环地址启动真实 HTTP 服务（零外部网络调用），覆盖三题分析、三轮圆桌、无外呼断言、首帧到达、超时、切断客户端后释放并发名额、过期与未知快照、CORS、长度与引用校验，以及 `Live` CLI 子进程隔离/错误码/强杀、模型校验失败自动修复重试和 `client.mjs` 跨块 UTF-8 解码与异常处理。`backend.schema` 的生成结果应与 [contract.schema.json](contract.schema.json) 一致。
 
-三题 [人工夹具](fixtures/topics.json) 只在 test 模式展示，包含不同数量的观点和无 URL 的情境资料。真实知乎来源、模型调用和正式离线快照仍待具备授权配置后验收。直接连接 Uvicorn 的测时无法代表公网代理、实际模型或部署平台的时延。上代理时需关闭 SSE 缓冲并重新测量首帧和取消行为。
+三题 [人工夹具](fixtures/topics.json) 只在 `test` 模式展示，包含不同数量的观点和无 URL 的情境资料；三题 [真实演示快照](fixtures/demo_snapshots.json) 由官方 `zhihu-cli` 抓取并校验原始知乎 HTTPS 链接后固化，供 `demo` 模式零外呼演示。`live` 模式的实时模型端到端时延仍需在配置真实模型凭据及公网反代（关闭 SSE 缓冲）后实测验收。

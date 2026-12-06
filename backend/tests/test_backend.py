@@ -130,10 +130,27 @@ class ContractTests(unittest.TestCase):
                 self.assertTrue(all(r[1]["is_simulated"] and not r[1]["source_ids"] and body["challenge"] in r[1]["text"]
                                     for r in turns[1:4]))
                 self.assertTrue(turns[-1][1]["ok"])
+            for topic in ("hong-kong", "AI 会取代初级程序员吗？", "career-35"):
+                d = analyze(client, topic, mode="demo")
+                self.assertEqual([e[0] for e in d], ["status", "status", "analysis", "done"])
+                snap = d[2][1]
+                self.assertEqual(snap["mode"], "demo")
+                self.assertEqual(len(snap["viewpoints"]), 4)
+                self.assertEqual(snap["evidence_status"], "sufficient")
+                self.assertGreaterEqual(len(snap["sources"]), 4)
+                self.assertTrue(all(
+                    isinstance(s["url"], str) and s["url"].startswith("https://") and "zhihu.com/" in s["url"]
+                    for s in snap["sources"]
+                ))
+                with client.stream("POST", "/api/roundtable", json=round_body(snap["analysis_id"])) as res:
+                    turns = frames(res)
+                self.assertEqual([r[0] for r in turns], ["status", "speaker", "speaker", "speaker", "summary", "done"])
+                self.assertEqual(turns[0][1]["mode"], "demo")
+                self.assertTrue(turns[-1][1]["ok"])
             cli.assert_not_called()
             model.assert_not_called()
 
-    def test_bad_inputs_and_no_real_snapshots(self):
+    def test_bad_inputs_and_unconfigured_live(self):
         base_env = {k: v for k, v in os.environ.items() if k.upper() == "SYSTEMROOT"}
         with patch.dict("os.environ", base_env, clear=True), server() as c:
             for body in ({"question": " xx ", "mode": "live"}, {"question": 12345, "mode": "demo"},
@@ -147,11 +164,10 @@ class ContractTests(unittest.TestCase):
             for mode in ("test","demo"):
                 res = c.post("/api/analyze",json={"question":"一个未登记的议题", "mode":mode})
                 self.assertEqual((res.status_code,res.json()["code"]), (404,"DEMO_TOPIC_NOT_FOUND"))
-            for mode in ("live","demo"):
-                out = analyze(c, mode=mode)
-                self.assertEqual([r[0] for r in out], ["status","error","done"])
-                self.assertEqual(out[-2][1]["code"], "SOURCE_UNAVAILABLE")
-                self.assertFalse(out[-1][1]["ok"])
+            out = analyze(c, mode="live")
+            self.assertEqual([r[0] for r in out], ["status","error","done"])
+            self.assertEqual(out[-2][1]["code"], "SOURCE_UNAVAILABLE")
+            self.assertFalse(out[-1][1]["ok"])
             for body in (round_body("bad-id"), {**round_body(str(uuid4())), "challenge":"  "},
                          {**round_body(str(uuid4())), "challenge":"a"*241},
                          {**round_body(str(uuid4())), "mode":"live"}):

@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from starlette.responses import JSONResponse, StreamingResponse
 
 from .errors import Failure
-from .fixtures import TOPICS, fixture_analysis, fixture_round, normalize
+from .fixtures import DEMO_TOPICS, TOPICS, demo_analysis, fixture_analysis, fixture_round, normalize
 from .live import Live
 from .models import AnalyzeRequest, FRAMES, RoundRequest
 
@@ -142,15 +142,17 @@ def create_app(*, live=None, ttl=900, capacity=256, concurrency=4, budget=15, or
     async def analyze(request: Request):
         body = await read_request(request, AnalyzeRequest)
         topic = None
-        if body.mode in ("demo", "test"):
+        if body.mode == "test":
             topic = TOPICS.get(normalize(body.question))
+            if topic is None:
+                raise Failure("DEMO_TOPIC_NOT_FOUND", 404)
+        elif body.mode == "demo":
+            topic = DEMO_TOPICS.get(normalize(body.question))
             if topic is None:
                 raise Failure("DEMO_TOPIC_NOT_FOUND", 404)
 
         async def events():
             yield "status", {"stage": "retrieving", "mode": body.mode}
-            if body.mode == "demo":
-                raise Failure("SOURCE_UNAVAILABLE")
             if body.mode == "live":
                 sources = await provider.search(body.question)
                 captured = datetime.now(UTC)
@@ -158,8 +160,11 @@ def create_app(*, live=None, ttl=900, capacity=256, concurrency=4, budget=15, or
                     raise Failure("INSUFFICIENT_EVIDENCE")
             yield "status", {"stage": "synthesizing", "mode": body.mode}
             if body.mode == "test":
-                await asyncio.sleep(.08)  # Short, explicit playback interval in test mode only.
+                await asyncio.sleep(.08)  # Short, explicit playback interval in offline modes.
                 analysis = fixture_analysis(topic)
+            elif body.mode == "demo":
+                await asyncio.sleep(.08)
+                analysis = demo_analysis(topic)
             else:
                 analysis = await provider.analyze(body.question, sources, captured)
             cache.put(analysis)
@@ -176,7 +181,7 @@ def create_app(*, live=None, ttl=900, capacity=256, concurrency=4, budget=15, or
             yield "status", {"stage": "roundtable", "mode": analysis.mode}
             if not analysis.viewpoints:
                 raise Failure("INSUFFICIENT_EVIDENCE")
-            rounds = (fixture_round if analysis.mode == "test" else provider.roundtable)
+            rounds = (fixture_round if analysis.mode in ("test", "demo") else provider.roundtable)
             async with aclosing(rounds(analysis, body.challenge)) as turns:
                 async for name, value in turns:
                     yield name, value.model_dump()

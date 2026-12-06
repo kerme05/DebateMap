@@ -1,4 +1,4 @@
-"""Handwritten scenarios. Never loaded as live or historical Zhihu material."""
+"""Handwritten test scenarios and verified historical demo snapshots."""
 import asyncio
 import json
 from datetime import UTC, datetime
@@ -12,10 +12,19 @@ def normalize(text):
     return "".join(text.casefold().split()).rstrip("?？")
 
 
-TOPICS = {}
-for record in json.loads(Path(__file__).with_name("fixtures").joinpath("topics.json").read_text("utf-8")):
-    for alias in (record["id"], record["question"], *record["aliases"]):
-        TOPICS[normalize(alias)] = record
+def _load_topic_index(filename):
+    index = {}
+    path = Path(__file__).with_name("fixtures").joinpath(filename)
+    if not path.is_file():
+        return index
+    for record in json.loads(path.read_text("utf-8")):
+        for alias in (record["id"], record["question"], *record["aliases"]):
+            index[normalize(alias)] = record
+    return index
+
+
+TOPICS = _load_topic_index("topics.json")
+DEMO_TOPICS = _load_topic_index("demo_snapshots.json")
 
 
 def fixture_analysis(record):
@@ -23,6 +32,16 @@ def fixture_analysis(record):
         analysis_id=uuid4(), question=record["question"], mode=record["mode"],
         captured_at=datetime(2026, 12, 4, tzinfo=UTC),
         evidence_status="sufficient" if len(record["viewpoints"]) == 4 else "limited",
+        axes=record["axes"], sources=record["sources"], viewpoints=record["viewpoints"],
+    )
+
+
+def demo_analysis(record):
+    cited = {ref for view in record["viewpoints"] for ref in view["source_ids"]}
+    return Analysis(
+        analysis_id=uuid4(), question=record["question"], mode="demo",
+        captured_at=datetime.fromisoformat(record["captured_at"]),
+        evidence_status="sufficient" if len(record["viewpoints"]) == 4 and len(cited) >= 2 else "limited",
         axes=record["axes"], sources=record["sources"], viewpoints=record["viewpoints"],
     )
 

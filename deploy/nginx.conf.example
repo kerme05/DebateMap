@@ -1,0 +1,52 @@
+# Reverse-proxy example serving DebateMap static files and streaming SSE endpoints.
+# Place index.html and backend/client.mjs under /srv/debatemap (same origin, no CORS needed).
+
+server {
+    listen 80;
+    server_name debatemap.example.com;
+
+    root /srv/debatemap;
+    index index.html;
+
+    location = / {
+        try_files /index.html =404;
+    }
+
+    location = /index.html {
+        try_files /index.html =404;
+    }
+
+    location = /backend/client.mjs {
+        default_type application/javascript;
+        try_files /backend/client.mjs =404;
+    }
+
+    # Block direct web access to backend Python code and fixtures.
+    location /backend/ {
+        return 404;
+    }
+
+    location = /healthz {
+        proxy_pass http://127.0.0.1:8000/healthz;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+
+        # Mandatory for SSE first-frame latency and timely client disconnect cancellation.
+        proxy_buffering off;
+        proxy_cache off;
+        chunked_transfer_encoding on;
+        gzip off;
+        add_header X-Accel-Buffering no always;
+
+        client_max_body_size 16k;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+}

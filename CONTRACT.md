@@ -27,7 +27,7 @@ question 为 4–120 个字符，mode 必填。
 | mode | 来源与界面标签 | 服务行为 |
 | --- | --- | --- |
 | test | 人工测试材料 | 离线读取合成夹具，来源 url 为 null，不生成来源超链接 |
-| demo | 演示快照 | 预留给经核验的历史来源。当前三题尚无真实快照，登记题返回 SOURCE_UNAVAILABLE |
+| demo | 演示快照 | 离线读取经核验的真实知乎历史快照（[demo_snapshots.json](backend/fixtures/demo_snapshots.json)），保留原始 HTTPS 知乎链接 |
 | live | 实时检索 | 使用已配置的官方 CLI 与模型，配置不全时显式失败 |
 
 test/demo 仅匹配 `hong-kong`、`ai-juniors`、`career-35` 或夹具登记的原型问题与短标题。匹配时忽略大小写、空白和末尾问号。未知离线题目返回 HTTP 404 DEMO_TOPIC_NOT_FOUND。test 返回登记的问题文本。status 从首帧起携带实际模式，界面用此显示标签。
@@ -52,7 +52,7 @@ analysis_id 使用上一接口返回的 UUID，challenge 为 4–240 个字符�
 | --- | --- | --- |
 | 开流前 | INVALID_INPUT（413/415/422）、DEMO_TOPIC_NOT_FOUND、ANALYSIS_NOT_FOUND（404） | 调整输入、选择登记题或重新分析 |
 | 开流前或流中 | RATE_LIMITED（开流前 429） | 保留已有内容，稍后再试 |
-| 流中 | SOURCE_UNAVAILABLE、INSUFFICIENT_EVIDENCE、MODEL_UNAVAILABLE | 显示原因，可手动选择人工测试题 |
+| 流中 | SOURCE_UNAVAILABLE、INSUFFICIENT_EVIDENCE、MODEL_UNAVAILABLE | 显示原因，可手动切换演示快照或人工测试题 |
 | 流中 | MODEL_TIMEOUT、INVALID_MODEL_OUTPUT、INTERNAL_ERROR | 保留已到达的帧并提示重试 |
 
 `GET /healthz` 返回 `{"ok":true}`，只表示本服务可响应。默认流处理总预算 15 秒，最多 4 条并发流。流中的错误仍使用 HTTP 200，携带与 HTTP 错误一致的三个字段及 request_id、seq。流从首帧到结束都使用相同请求 ID。运行与 CORS 设置见 [backend/README.md](backend/README.md)。
